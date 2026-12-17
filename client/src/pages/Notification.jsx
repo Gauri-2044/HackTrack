@@ -1,6 +1,21 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import "../styles/Platform.css";
 import { useHackDrop } from "../context/hackDropStore";
+
+const NOTIFICATION_FILTERS = [
+  { id: "all", label: "All Alerts" },
+  { id: "unread", label: "Unread" },
+  { id: "task_assigned", label: "Task Assigned" },
+  { id: "task_deadline", label: "Task Deadline" },
+  { id: "task_completed", label: "Task Completed" },
+  { id: "hackdrop_shared", label: "HackDrop Shared" },
+  { id: "code_reviewed", label: "Code Reviewed" },
+  { id: "team_announcement", label: "Announcements" },
+  { id: "milestone_updated", label: "Milestones" },
+  { id: "ai_plan_generated", label: "AI Plans" },
+  { id: "project_update", label: "Project Updates" }
+];
 
 function Notification() {
   const navigate = useNavigate();
@@ -14,97 +29,68 @@ function Notification() {
     setHighlightedSnippetId
   } = useHackDrop();
 
-  const filteredNotifications = notifications.filter(notif => {
+  const filteredNotifications = notifications.filter((notif) => {
     if (filter === "all") return true;
     if (filter === "unread") return !notif.read;
     return notif.type === filter;
   });
 
-  const handleViewSnippet = (notif) => {
+  const handleOpenTarget = (notif) => {
     markNotificationRead(notif.id);
     if (notif.snippetId) {
       setHighlightedSnippetId(notif.snippetId);
     }
-    navigate("/hackdrop");
+    navigate(notif.targetRoute || "/dashboard");
   };
 
-  const getIcon = (type) => {
-    switch(type) {
+  const getIconBadge = (type) => {
+    switch (type) {
+      case "hackdrop_shared":
+      case "code_reviewed":
       case "code":
-        return (
-          <div style={{ background: "rgba(79, 209, 197, 0.12)", color: "var(--accent-teal)", width: "40px", height: "40px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16 18l6-6-6-6M8 6l-6 6 6 6" />
-            </svg>
-          </div>
-        );
+        return { bg: "rgba(79, 209, 197, 0.12)", color: "var(--accent-teal)", symbol: "</>" };
+      case "task_deadline":
       case "deadline":
-        return (
-          <div style={{ background: "rgba(236, 72, 153, 0.1)", color: "var(--accent-pink)", width: "40px", height: "40px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-          </div>
-        );
+        return { bg: "rgba(236, 72, 153, 0.12)", color: "var(--accent-pink)", symbol: "!" };
+      case "task_assigned":
       case "task":
-        return (
-          <div style={{ background: "rgba(245, 158, 11, 0.1)", color: "var(--accent-orange)", width: "40px", height: "40px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2" />
-            </svg>
-          </div>
-        );
+        return { bg: "rgba(245, 158, 11, 0.12)", color: "var(--accent-orange)", symbol: "✓" };
+      case "task_completed":
+      case "milestone_updated":
       case "success":
-        return (
-          <div style={{ background: "rgba(79, 209, 197, 0.1)", color: "var(--accent-teal)", width: "40px", height: "40px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-        );
+        return { bg: "rgba(79, 209, 197, 0.12)", color: "var(--accent-teal)", symbol: "★" };
+      case "ai_plan_generated":
+        return { bg: "rgba(139, 92, 246, 0.14)", color: "var(--accent-purple)", symbol: "✦" };
+      case "team_announcement":
       case "team":
-        return (
-          <div style={{ background: "rgba(59, 130, 246, 0.1)", color: "var(--accent-blue)", width: "40px", height: "40px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-            </svg>
-          </div>
-        );
+        return { bg: "rgba(59, 130, 246, 0.12)", color: "var(--accent-blue)", symbol: "#" };
       default:
-        return (
-          <div style={{ background: "rgba(139, 92, 246, 0.1)", color: "var(--accent-purple)", width: "40px", height: "40px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-        );
+        return { bg: "rgba(59, 130, 246, 0.12)", color: "var(--accent-blue)", symbol: "i" };
     }
   };
 
   return (
-    <div className="dash-content" style={{ animation: "fadeIn 0.4s ease" }}>
-      
+    <div className="dash-content ht-page">
       {/* HEADER SECTION */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "32px", flexWrap: "wrap", gap: "16px" }}>
+      <div className="ht-page-header">
         <div>
-          <h1 style={{ fontSize: "2.2rem", fontWeight: 800, color: "var(--text-primary)", letterSpacing: "-0.5px" }}>
-            Message <span style={{ color: "var(--accent-teal)" }}>Center</span>
+          <div className="ht-badge-row" style={{ marginBottom: "8px" }}>
+            <span className="ht-pill teal">Frontend Notification Center</span>
+            <span className="ht-pill">{unreadCount} unread</span>
+          </div>
+          <h1 className="ht-page-title">
+            Message <span>Center</span>
           </h1>
-          <p style={{ color: "var(--text-secondary)", marginTop: "4px" }}>
-            Review HackDrop code shares, task updates, and timeline warnings.
+          <p className="ht-page-subtitle">
+            Track task updates, deadlines, HackDrop code shares, AI plans, announcements, and project activity.
           </p>
         </div>
-        
+
         {unreadCount > 0 && (
-          <button 
-            onClick={markAllNotificationsRead} 
-            className="dash-logout-btn"
-            style={{ 
-              fontWeight: "600", 
-              padding: "10px 18px", 
-              borderRadius: "10px", 
-              cursor: "pointer"
-            }}
+          <button
+            type="button"
+            onClick={markAllNotificationsRead}
+            className="ht-btn"
           >
             Mark all as read
           </button>
@@ -112,119 +98,113 @@ function Notification() {
       </div>
 
       {/* FILTER BAR */}
-      <div style={{ display: "flex", gap: "12px", marginBottom: "32px", overflowX: "auto", paddingBottom: "8px" }}>
-        {[
-          { id: "all", label: "All Alerts" },
-          { id: "unread", label: `Unread (${unreadCount})` },
-          { id: "code", label: "Code Drops" },
-          { id: "deadline", label: "Deadlines" },
-          { id: "task", label: "Tasks" },
-          { id: "team", label: "Team" },
-          { id: "success", label: "Milestones" }
-        ].map(btn => (
+      <div style={{ display: "flex", gap: "8px", marginBottom: "24px", overflowX: "auto", paddingBottom: "8px" }}>
+        {NOTIFICATION_FILTERS.map((btn) => (
           <button
             key={btn.id}
+            type="button"
             onClick={() => setFilter(btn.id)}
-            style={{
-              padding: "8px 16px",
-              borderRadius: "8px",
-              border: "1px solid var(--border-color)",
-              background: filter === btn.id ? "var(--bg-secondary)" : "transparent",
-              color: filter === btn.id ? "var(--text-primary)" : "var(--text-secondary)",
-              fontWeight: "600",
-              fontSize: "0.85rem",
-              cursor: "pointer",
-              whiteSpace: "nowrap",
-              transition: "all 0.2s ease"
-            }}
+            className={`ht-btn ht-btn-sm ${filter === btn.id ? "ht-btn-primary" : ""}`}
+            style={{ whiteSpace: "nowrap" }}
           >
-            {btn.label}
+            {btn.id === "unread" ? `Unread (${unreadCount})` : btn.label}
           </button>
         ))}
       </div>
 
       {/* NOTIFICATIONS LIST */}
       {filteredNotifications.length === 0 ? (
-        <div style={{ textAlign: "center", padding: "60px 20px", background: "var(--bg-secondary)", borderRadius: "16px", border: "1px solid var(--border-color)" }}>
-          <p style={{ color: "var(--text-secondary)", fontSize: "1.1rem" }}>No notifications found in this category.</p>
+        <div className="ht-card" style={{ textAlign: "center", padding: "50px 20px" }}>
+          <p style={{ color: "var(--text-secondary)", fontSize: "1rem", margin: 0 }}>
+            No notifications found in this category.
+          </p>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          {filteredNotifications.map((notif) => (
-            <div 
-              key={notif.id}
-              style={{
-                display: "flex",
-                gap: "16px",
-                padding: "20px",
-                background: "var(--bg-secondary)",
-                border: "1px solid var(--border-color)",
-                borderRadius: "16px",
-                position: "relative",
-                transition: "transform 0.2s ease, border-color 0.2s ease",
-                opacity: notif.read ? 0.75 : 1,
-                borderLeft: !notif.read ? "4px solid var(--accent-teal)" : "1px solid var(--border-color)"
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = "translateX(2px)";
-                e.currentTarget.style.borderColor = "var(--border-glow)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = "translateX(0)";
-                e.currentTarget.style.borderColor = "var(--border-color)";
-              }}
-            >
-              {/* Icon */}
-              {getIcon(notif.type)}
-
-              {/* Text info */}
-              <div style={{ flex: 1 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "6px" }}>
-                  <h3 style={{ color: "var(--text-primary)", fontSize: "1.02rem", fontWeight: "700", display: "flex", alignItems: "center", gap: "8px" }}>
-                    {notif.title}
-                    {!notif.read && (
-                      <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--accent-teal)" }}></span>
-                    )}
-                  </h3>
-                  <span style={{ color: "var(--text-muted)", fontSize: "0.78rem" }}>{notif.time}</span>
+        <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          {filteredNotifications.map((notif) => {
+            const badge = getIconBadge(notif.type);
+            return (
+              <div
+                key={notif.id}
+                className="ht-card"
+                style={{
+                  display: "flex",
+                  gap: "16px",
+                  padding: "18px 20px",
+                  opacity: notif.read ? 0.78 : 1,
+                  borderLeft: !notif.read
+                    ? "4px solid var(--accent-teal)"
+                    : "1px solid var(--border-color)"
+                }}
+              >
+                <div
+                  style={{
+                    background: badge.bg,
+                    color: badge.color,
+                    width: "40px",
+                    height: "40px",
+                    borderRadius: "50%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontWeight: 800,
+                    fontSize: "0.85rem",
+                    flexShrink: 0
+                  }}
+                >
+                  {badge.symbol}
                 </div>
-                
-                <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem", lineHeight: "1.5" }}>
-                  {notif.message}
-                </p>
 
-                {/* Actions */}
-                <div style={{ display: "flex", gap: "16px", marginTop: "12px", alignItems: "center", flexWrap: "wrap" }}>
-                  {notif.type === "code" && (
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "12px", marginBottom: "4px" }}>
+                    <h3 style={{ color: "var(--text-primary)", fontSize: "1rem", fontWeight: 700, display: "flex", alignItems: "center", gap: "8px", margin: 0 }}>
+                      {notif.title}
+                      {!notif.read && (
+                        <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "var(--accent-teal)" }} />
+                      )}
+                    </h3>
+                    <span style={{ color: "var(--text-muted)", fontSize: "0.76rem", whiteSpace: "nowrap" }}>
+                      {notif.time}
+                    </span>
+                  </div>
+
+                  <p style={{ color: "var(--text-secondary)", fontSize: "0.88rem", lineHeight: 1.5, margin: 0 }}>
+                    {notif.message}
+                  </p>
+
+                  <div style={{ display: "flex", gap: "12px", marginTop: "12px", alignItems: "center", flexWrap: "wrap" }}>
+                    {notif.targetRoute && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenTarget(notif)}
+                        className="ht-btn ht-btn-sm ht-btn-primary"
+                      >
+                        Open &rarr;
+                      </button>
+                    )}
+                    {!notif.read && (
+                      <button
+                        type="button"
+                        onClick={() => markNotificationRead(notif.id)}
+                        style={{ background: "none", border: "none", color: "var(--accent-teal)", fontSize: "0.78rem", fontWeight: 700, cursor: "pointer" }}
+                      >
+                        Mark as Read
+                      </button>
+                    )}
                     <button
-                      onClick={() => handleViewSnippet(notif)}
-                      style={{ background: "rgba(79, 209, 197, 0.12)", border: "1px solid rgba(79, 209, 197, 0.25)", borderRadius: "6px", padding: "4px 10px", color: "var(--accent-teal)", fontSize: "0.78rem", fontWeight: "700", cursor: "pointer" }}
+                      type="button"
+                      onClick={() => clearNotification(notif.id)}
+                      style={{ background: "none", border: "none", color: "var(--text-muted)", fontSize: "0.78rem", fontWeight: 600, cursor: "pointer" }}
                     >
-                      View in HackDrop &rarr;
+                      Clear
                     </button>
-                  )}
-                  {!notif.read && (
-                    <button 
-                      onClick={() => markNotificationRead(notif.id)}
-                      style={{ background: "none", border: "none", color: "var(--accent-teal)", fontSize: "0.78rem", fontWeight: "700", cursor: "pointer" }}
-                    >
-                      Mark as Read
-                    </button>
-                  )}
-                  <button 
-                    onClick={() => clearNotification(notif.id)}
-                    style={{ background: "none", border: "none", color: "var(--text-muted)", fontSize: "0.78rem", fontWeight: "600", cursor: "pointer" }}
-                  >
-                    Clear
-                  </button>
+                  </div>
                 </div>
               </div>
-
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
-
     </div>
   );
 }

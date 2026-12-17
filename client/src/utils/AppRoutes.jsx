@@ -12,6 +12,11 @@ import HackathonList from "../pages/HackathonList";
 import HackathonPage from "../pages/Hackathon";
 import Notification from "../pages/Notification";
 import HackDrop from "../pages/HackDrop";
+import AIChat from "../pages/AIChat";
+import TeamChat from "../pages/TeamChat";
+import HackathonPlanner from "../pages/HackathonPlanner";
+import TeamAnalytics from "../pages/TeamAnalytics";
+import SkillGrowth from "../pages/SkillGrowth";
 
 import ProtectedRoute from "./ProtectedRoute";
 
@@ -52,6 +57,11 @@ function AppRoutes() {
           <Route path="/members/:id" element={<MemberProfile />} />
           <Route path="/hackathons" element={<HackathonList />} />
           <Route path="/hackathon/:id" element={<HackathonPage />} />
+          <Route path="/ai-assistant" element={<AIChat />} />
+          <Route path="/team-chat" element={<TeamChat />} />
+          <Route path="/planner" element={<HackathonPlanner />} />
+          <Route path="/analytics" element={<TeamAnalytics />} />
+          <Route path="/growth" element={<SkillGrowth />} />
           <Route path="/hackdrop" element={<HackDrop />} />
           <Route path="/notification" element={<Notification />} />
         </Route>

@@ -1,57 +1,56 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import "../styles/Dashboard.css";
+import "../styles/Platform.css";
 import { getDashboardData } from "../services/dashboard";
 import { useHackDrop } from "../context/hackDropStore";
+import { useWorkspace } from "../context/workspaceStore";
 import LinkedSnippetModal from "../components/HackDrop/LinkedSnippetModal";
+import TaskDetailModal from "../components/TaskAssignment/TaskDetailModal";
 
-const Dashboard = function() {
+const Dashboard = function () {
   const { getLinkedSnippetForTask } = useHackDrop();
+  const { projects: wsProjects, tasks: wsTasks, updateTask } = useWorkspace();
+
   const [activeSnippetModal, setActiveSnippetModal] = useState(null);
+  const [selectedTaskModal, setSelectedTaskModal] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [teamName, setTeamName] = useState("TechBinder");
-  const [memberName, setMemberName] = useState("Alex Chen");
+  const [teamName, setTeamName] = useState(
+    () => localStorage.getItem("teamName") || "TechBinder"
+  );
+  const [memberName, setMemberName] = useState(
+    () => localStorage.getItem("userName") || "Alex Chen"
+  );
   const [stats, setStats] = useState({
-    activeHackathonsCount: 3,
-    pendingTasksCount: 4,
-    completedTasksCount: 28,
+    activeHackathonsCount: wsProjects.length,
+    pendingTasksCount: wsTasks.filter((t) => t.status !== "completed").length,
+    completedTasksCount: wsTasks.filter((t) => t.status === "completed").length,
     upcomingDeadlinesCount: 2
   });
 
-  // Hackathons list state (starts with fallback, updated from API)
-  const [hackathons, setHackathons] = useState([
-    {
-      id: 1,
-      hackathonName: "DevSprint 2025",
-      platform: "MLH",
+  const [hackathons, setHackathons] = useState(() =>
+    wsProjects.map((p) => ({
+      id: p.id,
+      hackathonName: p.hackathonName,
+      platform: p.platform,
       status: "Live",
-      stage: "Prototype",
-      dueDate: "Dec 18, 2025",
-      completedTasks: 16,
-      totalTasks: 24,
-      progressPercent: 68,
-      members: ["AC", "JK", "MR", "PL"]
-    }
-  ]);
+      stage: p.stages?.find((s) => s.status === "live")?.stageName || p.stages?.[0]?.stageName || "Build",
+      dueDate: p.submissionDeadline || "Dec 18, 2025",
+      completedTasks: wsTasks.filter((t) => t.hackathonId === p.id && t.status === "completed").length,
+      totalTasks: wsTasks.filter((t) => t.hackathonId === p.id).length,
+      progressPercent: p.progressPercent || 68,
+      members: ["AC", "SP", "RS", "MR"]
+    }))
+  );
 
-  // Tasks list state (starts with fallback, updated from API)
-  const [tasks, setTasks] = useState([
-    { id: 1, title: "Implement Auth API Integration", priority: "high", due: "Due today", status: "inprogress" },
-    { id: 2, title: "Setup Dashboard Layout Grid", priority: "medium", due: "Due tomorrow", status: "inprogress" },
-    { id: 3, title: "Integrate Toast Notifications", priority: "medium", due: "Due in 2 days", status: "pending" },
-    { id: 4, title: "Design Member Profile Cards", priority: "low", due: "Due in 3 days", status: "pending" },
-  ]);
+  const [apiTasksLoaded, setApiTasksLoaded] = useState(false);
+  const [apiTasksList, setApiTasksList] = useState([]);
 
   useEffect(() => {
     async function loadData() {
       try {
         const token = localStorage.getItem("token");
-        const storedTeam = localStorage.getItem("teamName");
-        const storedUser = localStorage.getItem("userName");
         const storedEmail = localStorage.getItem("userEmail");
-
-        if (storedTeam) setTeamName(storedTeam);
-        if (storedUser) setMemberName(storedUser);
 
         if (!token) {
           setLoading(false);
@@ -60,29 +59,30 @@ const Dashboard = function() {
 
         const response = await getDashboardData(token);
         if (response && response.success) {
-          const { team, members, hackathons: apiHackathons, activeTasks: apiTasks } = response.data;
-          
+          const { team, members, hackathons: apiHackathons, activeTasks: apiTasks } =
+            response.data;
+
           if (team) setTeamName(team.teamName);
-          
-          // Identify the current member's ID by email
+
           let currentMemberId = null;
           if (members && storedEmail) {
-            const currentMember = members.find(m => m.email === storedEmail);
+            const currentMember = members.find((m) => m.email === storedEmail);
             if (currentMember) {
               currentMemberId = currentMember.id;
               setMemberName(currentMember.userName);
             }
           }
 
-          // Format & set Hackathons list
           if (apiHackathons && apiHackathons.length > 0) {
-            const formattedHackathons = apiHackathons.map(h => {
-              // Calculate task progress per hackathon
-              const hackathonTasks = apiTasks?.filter(t => t.hackathonId === h.id) || [];
-              const completed = hackathonTasks.filter(t => t.status === "completed").length;
+            const formattedHackathons = apiHackathons.map((h) => {
+              const hackathonTasks =
+                apiTasks?.filter((t) => t.hackathonId === h.id) || [];
+              const completed = hackathonTasks.filter(
+                (t) => t.status === "completed"
+              ).length;
               const total = hackathonTasks.length;
               const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
-              
+
               return {
                 id: h.id,
                 hackathonName: h.hackathonName,
@@ -93,36 +93,54 @@ const Dashboard = function() {
                 completedTasks: completed,
                 totalTasks: total,
                 progressPercent: percent,
-                members: members?.map(m => m.userName.split(" ").map(n => n[0]).join("")).slice(0, 4) || ["U"]
+                members:
+                  members
+                    ?.map((m) =>
+                      m.userName
+                        .split(" ")
+                        .map((n) => n[0])
+                        .join("")
+                    )
+                    .slice(0, 4) || ["U"]
               };
             });
             setHackathons(formattedHackathons);
           }
 
-          // Format & set member-specific Tasks list
-          if (apiTasks) {
-            // Filter tasks assigned to currently logged-in member
-            const memberTasks = currentMemberId 
-              ? apiTasks.filter(t => t.assignedToId === currentMemberId)
-              : apiTasks; // fallback to showing all active team tasks if member matching fails
+          if (apiTasks && apiTasks.length > 0) {
+            const memberTasks = currentMemberId
+              ? apiTasks.filter((t) => t.assignedToId === currentMemberId)
+              : apiTasks;
 
-            const formattedTasks = memberTasks.map(t => ({
+            const formattedTasks = memberTasks.map((t) => ({
               id: t.id,
+              hackathonId: t.hackathonId,
               title: t.title,
               priority: t.priority || "medium",
-              due: t.createdAt ? `Created ${new Date(t.createdAt).toLocaleDateString()}` : "Active",
-              status: t.status === "todo" ? "pending" : t.status === "inprogress" ? "inprogress" : t.status
+              due: t.createdAt
+                ? `Created ${new Date(t.createdAt).toLocaleDateString()}`
+                : "Active",
+              status:
+                t.status === "todo"
+                  ? "pending"
+                  : t.status === "inprogress"
+                  ? "in-progress"
+                  : t.status
             }));
-            setTasks(formattedTasks);
+            setApiTasksList(formattedTasks);
+            setApiTasksLoaded(true);
 
-            // Calculate Counts for stats
-            const pendingCount = apiTasks.filter(t => t.status === "todo" || t.status === "inprogress").length;
-            const completedCount = apiTasks.filter(t => t.status === "completed").length;
+            const pendingCount = apiTasks.filter(
+              (t) => t.status === "todo" || t.status === "inprogress"
+            ).length;
+            const completedCount = apiTasks.filter(
+              (t) => t.status === "completed"
+            ).length;
 
             setStats({
               activeHackathonsCount: apiHackathons?.length || 0,
               pendingTasksCount: pendingCount,
-              completedTasksCount: 28 + completedCount, // adding baseline complete count
+              completedTasksCount: completedCount,
               upcomingDeadlinesCount: apiHackathons?.length || 0
             });
           }
@@ -137,49 +155,64 @@ const Dashboard = function() {
     loadData();
   }, []);
 
-  const toggleTaskStatus = (id) => {
-    setTasks(prevTasks =>
-      prevTasks.map(task => {
-        if (task.id === id) {
-          const nextStatus = task.status === "completed" ? "inprogress" : "completed";
-          return { ...task, status: nextStatus };
-        }
-        return task;
-      })
-    );
+  const tasks = apiTasksLoaded ? apiTasksList : wsTasks;
+
+  const toggleTaskStatus = (task) => {
+    const nextStatus = task.status === "completed" ? "in-progress" : "completed";
+    if (apiTasksLoaded) {
+      setApiTasksList((prev) =>
+        prev.map((t) => (t.id === task.id ? { ...t, status: nextStatus } : t))
+      );
+    } else {
+      updateTask(task.id, { status: nextStatus });
+    }
   };
 
-  const inProgressTasks = tasks.filter(t => t.status === "inprogress");
-  const pendingTasks = tasks.filter(t => t.status === "pending" || t.status === "todo");
+  const inProgressTasks = tasks.filter(
+    (t) => t.status === "inprogress" || t.status === "in-progress" || t.status === "in-review"
+  );
+  const pendingTasks = tasks.filter(
+    (t) => t.status === "pending" || t.status === "todo" || t.status === "blocked"
+  );
 
   if (loading) {
     return (
-      <div className="dashboard-container" style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}>
-        <p style={{ color: "var(--text-secondary)", fontSize: "1.2rem", fontWeight: "600" }}>Loading dashboard...</p>
+      <div
+        className="dashboard-container"
+        style={{ display: "flex", justifyContent: "center", alignItems: "center", height: "100vh" }}
+      >
+        <p style={{ color: "var(--text-secondary)", fontSize: "1.2rem", fontWeight: "600" }}>
+          Loading dashboard...
+        </p>
       </div>
     );
   }
 
   return (
     <div className="dashboard-container">
-      
-      {/* DASHBOARD CONTENT CONTAINER */}
       <div className="dash-content">
-        
         {/* Welcome Section */}
-        <header className="dash-welcome-section">
-          <h1 className="dash-welcome-title">
-            Welcome, <span>{teamName}</span>
-          </h1>
-          <p className="dash-welcome-subtitle">
-            Hello {memberName}, here is what's happening with your team today.
-          </p>
+        <header className="dash-welcome-section" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: "16px" }}>
+          <div>
+            <h1 className="dash-welcome-title">
+              Welcome, <span>{teamName}</span>
+            </h1>
+            <p className="dash-welcome-subtitle">
+              Hello {memberName}, here is what&apos;s happening across your team workspace today.
+            </p>
+          </div>
+
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <Link to="/ai-assistant" className="ht-btn ht-btn-sm">AI Assistant</Link>
+            <Link to="/team-chat" className="ht-btn ht-btn-sm">Team Chat</Link>
+            <Link to="/planner" className="ht-btn ht-btn-sm">AI Planner</Link>
+            <Link to="/analytics" className="ht-btn ht-btn-sm">Analytics</Link>
+            <Link to="/growth" className="ht-btn ht-btn-sm ht-btn-primary">My Growth</Link>
+          </div>
         </header>
 
         {/* Stats Grid */}
         <section className="dash-stats-grid">
-          
-          {/* Stat 1 */}
           <div className="dash-stat-card">
             <div className="dash-stat-icon-wrapper">
               <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -189,10 +222,9 @@ const Dashboard = function() {
             </div>
             <span className="dash-stat-num">{stats.activeHackathonsCount}</span>
             <span className="dash-stat-label">Active Hackathons</span>
-            <span className="dash-stat-footer blue">+1 this month</span>
+            <span className="dash-stat-footer blue">Workspace ready</span>
           </div>
 
-          {/* Stat 2 */}
           <div className="dash-stat-card">
             <div className="dash-stat-icon-wrapper">
               <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -201,10 +233,9 @@ const Dashboard = function() {
             </div>
             <span className="dash-stat-num">{stats.pendingTasksCount}</span>
             <span className="dash-stat-label">Pending Tasks</span>
-            <span className="dash-stat-footer orange">3 overdue</span>
+            <span className="dash-stat-footer orange">Across active stages</span>
           </div>
 
-          {/* Stat 3 */}
           <div className="dash-stat-card">
             <div className="dash-stat-icon-wrapper">
               <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -213,10 +244,9 @@ const Dashboard = function() {
             </div>
             <span className="dash-stat-num">{stats.completedTasksCount}</span>
             <span className="dash-stat-label">Completed Tasks</span>
-            <span className="dash-stat-footer teal">+5 this week</span>
+            <span className="dash-stat-footer teal">Verified milestones</span>
           </div>
 
-          {/* Stat 4 */}
           <div className="dash-stat-card">
             <div className="dash-stat-icon-wrapper">
               <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -227,50 +257,67 @@ const Dashboard = function() {
             <span className="dash-stat-label">Upcoming Deadlines</span>
             <span className="dash-stat-footer purple">Next: Dec 18</span>
           </div>
-
         </section>
 
-        {/* Main Sections (Hackathons & Tasks Split Grid) */}
+        {/* Main Sections */}
         <div className="dash-sections-grid">
-          
           {/* Active Hackathons Section */}
           <div className="dash-section-box">
             <h2>
               Active Hackathons
-              <Link to="/hackathons" className="dash-view-all">View all &rsaquo;</Link>
+              <Link to="/hackathons" className="dash-view-all">
+                View all &rsaquo;
+              </Link>
             </h2>
-            
+
             <div className="dash-hackathon-list">
-              {hackathons.map(hack => (
-                <div className="dash-hackathon-card" key={hack.id}>
+              {hackathons.map((hack) => (
+                <Link
+                  to={`/hackathon/${hack.id}`}
+                  className="dash-hackathon-card"
+                  key={hack.id}
+                  style={{ display: "block", textDecoration: "none", color: "inherit" }}
+                >
                   <div className="dash-hackathon-header">
                     <div className="dash-hack-title-wrap">
                       <span className="dash-hack-title">{hack.hackathonName}</span>
                       <span className="dash-hack-badge">{hack.status}</span>
                     </div>
                   </div>
-                  
+
                   <p className="dash-hack-meta">
                     {hack.platform} <span>&bull;</span> Stage: {hack.stage} <span>&bull;</span> Due: {hack.dueDate}
                   </p>
-                  
+
                   <div className="dash-hack-progress-label">
-                    <span>Tasks: {hack.completedTasks}/{hack.totalTasks}</span>
-                    <span className="dash-hack-progress-percent">{hack.progressPercent}%</span>
+                    <span>
+                      Tasks: {hack.completedTasks}/{hack.totalTasks}
+                    </span>
+                    <span className="dash-hack-progress-percent">
+                      {hack.progressPercent}%
+                    </span>
                   </div>
-                  
+
                   <div className="dash-hack-progress-bar">
-                    <div className="dash-hack-progress-bar-fill" style={{ width: `${hack.progressPercent}%` }}></div>
+                    <div
+                      className="dash-hack-progress-bar-fill"
+                      style={{ width: `${hack.progressPercent}%` }}
+                    />
                   </div>
-                  
+
                   <div className="dash-avatars-stack">
                     {hack.members.map((initial, index) => (
-                      <div className={`dash-avatar-item ${index === 0 ? "ac" : index === 1 ? "jk" : index === 2 ? "mr" : "pl"}`} key={index}>
+                      <div
+                        className={`dash-avatar-item ${
+                          index === 0 ? "ac" : index === 1 ? "jk" : index === 2 ? "mr" : "pl"
+                        }`}
+                        key={index}
+                      >
                         {initial}
                       </div>
                     ))}
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           </div>
@@ -278,27 +325,33 @@ const Dashboard = function() {
           {/* Member Tasks Section */}
           <div className="dash-section-box">
             <h2>Your Tasks</h2>
-            
+
             <div className="dash-tasks-card">
-              
-              {/* In Progress Group */}
               {inProgressTasks.length > 0 && (
                 <div className="dash-tasks-group">
-                  <div className="dash-tasks-group-title">In Progress</div>
+                  <div className="dash-tasks-group-title">In Progress / Review</div>
                   <div className="dash-task-list">
-                    {inProgressTasks.map(task => {
+                    {inProgressTasks.map((task) => {
                       const linkedSnippet = getLinkedSnippetForTask(task);
                       return (
                         <div className="dash-task-item" key={task.id}>
-                          <div 
-                            className="dash-task-checkbox" 
-                            onClick={() => toggleTaskStatus(task.id)}
-                          ></div>
+                          <div
+                            className="dash-task-checkbox"
+                            onClick={() => toggleTaskStatus(task)}
+                          />
                           <div className="dash-task-content">
-                            <div className="dash-task-title">{task.title}</div>
+                            <div
+                              className="dash-task-title"
+                              style={{ cursor: "pointer" }}
+                              onClick={() => setSelectedTaskModal(task)}
+                            >
+                              {task.title}
+                            </div>
                             <div className="dash-task-meta-row">
-                              <span className={`dash-task-priority ${task.priority}`}>{task.priority}</span>
-                              <span className="dash-task-due">{task.due}</span>
+                              <span className={`dash-task-priority ${task.priority}`}>
+                                {task.priority}
+                              </span>
+                              <span className="dash-task-due">{task.dueLabel || task.due}</span>
                             </div>
                             {linkedSnippet && (
                               <button
@@ -307,7 +360,9 @@ const Dashboard = function() {
                                 onClick={() => setActiveSnippetModal(linkedSnippet)}
                               >
                                 <span>&lt;/&gt;</span>
-                                <span>{linkedSnippet.filename} &middot; {linkedSnippet.languageLabel}</span>
+                                <span>
+                                  {linkedSnippet.filename} &middot; {linkedSnippet.languageLabel}
+                                </span>
                               </button>
                             )}
                           </div>
@@ -318,24 +373,31 @@ const Dashboard = function() {
                 </div>
               )}
 
-              {/* Pending / Todo Group */}
               {pendingTasks.length > 0 && (
                 <div className="dash-tasks-group">
-                  <div className="dash-tasks-group-title">Todo / Pending</div>
+                  <div className="dash-tasks-group-title">Todo / Blocked</div>
                   <div className="dash-task-list">
-                    {pendingTasks.map(task => {
+                    {pendingTasks.map((task) => {
                       const linkedSnippet = getLinkedSnippetForTask(task);
                       return (
                         <div className="dash-task-item" key={task.id}>
-                          <div 
-                            className="dash-task-checkbox" 
-                            onClick={() => toggleTaskStatus(task.id)}
-                          ></div>
+                          <div
+                            className="dash-task-checkbox"
+                            onClick={() => toggleTaskStatus(task)}
+                          />
                           <div className="dash-task-content">
-                            <div className="dash-task-title">{task.title}</div>
+                            <div
+                              className="dash-task-title"
+                              style={{ cursor: "pointer" }}
+                              onClick={() => setSelectedTaskModal(task)}
+                            >
+                              {task.title}
+                            </div>
                             <div className="dash-task-meta-row">
-                              <span className={`dash-task-priority ${task.priority}`}>{task.priority}</span>
-                              <span className="dash-task-due">{task.due}</span>
+                              <span className={`dash-task-priority ${task.priority}`}>
+                                {task.priority}
+                              </span>
+                              <span className="dash-task-due">{task.dueLabel || task.due}</span>
                             </div>
                             {linkedSnippet && (
                               <button
@@ -344,7 +406,9 @@ const Dashboard = function() {
                                 onClick={() => setActiveSnippetModal(linkedSnippet)}
                               >
                                 <span>&lt;/&gt;</span>
-                                <span>{linkedSnippet.filename} &middot; {linkedSnippet.languageLabel}</span>
+                                <span>
+                                  {linkedSnippet.filename} &middot; {linkedSnippet.languageLabel}
+                                </span>
                               </button>
                             )}
                           </div>
@@ -355,25 +419,26 @@ const Dashboard = function() {
                 </div>
               )}
 
-              {/* Empty state when all tasks are checked */}
               {inProgressTasks.length === 0 && pendingTasks.length === 0 && (
                 <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", textAlign: "center", padding: "12px 0" }}>
                   All caught up! No active tasks.
                 </p>
               )}
-
             </div>
           </div>
-          
         </div>
-
       </div>
+
+      <TaskDetailModal
+        task={selectedTaskModal}
+        onClose={() => setSelectedTaskModal(null)}
+        onOpenSnippet={(snip) => setActiveSnippetModal(snip)}
+      />
 
       <LinkedSnippetModal
         snippet={activeSnippetModal}
         onClose={() => setActiveSnippetModal(null)}
       />
-
     </div>
   );
 };

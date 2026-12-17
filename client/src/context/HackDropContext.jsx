@@ -9,17 +9,17 @@ import {
 } from "../utils/codeUtils";
 
 const STORAGE_KEYS = {
-  snippets: "hackdrop_snippets_v1",
-  notifications: "hackdrop_notifications_v1",
+  snippets: "hackdrop_snippets_v2",
+  notifications: "hackdrop_notifications_v2",
   taskLinks: "hackdrop_task_links_v1",
   vscodeDismissed: "hackdrop_vscode_popup_dismissed_v1"
 };
 
 const DEFAULT_TEAM_MEMBERS = [
-  { id: 1, userName: "Alex Chen", role: "Team Lead", email: "alex@techbinders.dev" },
-  { id: 2, userName: "Samira Patel", role: "Backend Dev", email: "samira@techbinders.dev" },
-  { id: 3, userName: "Jordan Kim", role: "Frontend Dev", email: "jordan@techbinders.dev" },
-  { id: 4, userName: "Maya Rivera", role: "UI/UX Designer", email: "maya@techbinders.dev" }
+  { id: 1, userName: "Alex Chen", role: "Team Lead", email: "alex@techbinder.dev" },
+  { id: 2, userName: "Samira Patel", role: "Backend Developer", email: "samira@techbinder.dev" },
+  { id: 3, userName: "Rahul Sharma", role: "Frontend Developer", email: "rahul@techbinder.dev" },
+  { id: 4, userName: "Maya Rivera", role: "UI/UX Designer", email: "maya@techbinder.dev" }
 ];
 
 const INITIAL_SNIPPETS = [
@@ -30,6 +30,10 @@ const INITIAL_SNIPPETS = [
     language: "python",
     languageLabel: "Python",
     autoDetected: true,
+    teamName: "TechBinder",
+    description: "FastAPI login handler with bearer token creation and 401 guard.",
+    relatedTaskId: "task-101",
+    relatedTaskTitle: "Implement Auth API Integration",
     code: `@app.post("/login")
 def login(data: LoginRequest):
     user = authenticate(data)
@@ -40,6 +44,8 @@ def login(data: LoginRequest):
     recipientType: "individual",
     recipientName: "Alex Chen",
     direction: "received",
+    status: "viewed",
+    reviewed: false,
     createdAt: "12 mins ago",
     comments: [
       {
@@ -51,7 +57,7 @@ def login(data: LoginRequest):
       {
         id: "cmt-2",
         author: "Samira Patel",
-        text: "Good catch — added `exp` inside `create_token` on my local branch.",
+        text: "Good catch — added exp inside create_token on my local branch.",
         createdAt: "4 mins ago"
       }
     ]
@@ -63,6 +69,10 @@ def login(data: LoginRequest):
     language: "javascript",
     languageLabel: "JavaScript",
     autoDetected: true,
+    teamName: "TechBinder",
+    description: "Lightweight React hook to avoid unnecessary filter re-renders while typing.",
+    relatedTaskId: "task-102",
+    relatedTaskTitle: "Setup Dashboard Layout Grid",
     code: `import { useState, useEffect } from "react";
 
 export function useDebounce(value, delay = 300) {
@@ -75,10 +85,12 @@ export function useDebounce(value, delay = 300) {
 
   return debounced;
 }`,
-    senderName: "Jordan Kim",
+    senderName: "Rahul Sharma",
     recipientType: "team",
     recipientName: "Entire Team",
     direction: "received",
+    status: "shared",
+    reviewed: true,
     createdAt: "1 hour ago",
     comments: [
       {
@@ -88,55 +100,129 @@ export function useDebounce(value, delay = 300) {
         createdAt: "45 mins ago"
       }
     ]
+  },
+  {
+    id: "snip-db-guard",
+    title: "Team Ownership Query Filter",
+    filename: "teamGuard.js",
+    language: "javascript",
+    languageLabel: "JavaScript",
+    autoDetected: true,
+    teamName: "TechBinder",
+    description: "Reference helper ensuring hackathon queries always constrain by teamId.",
+    relatedTaskId: "task-105",
+    relatedTaskTitle: "Configure PostgreSQL Prisma Schema & Seed Plan",
+    code: `export function buildTeamScope(teamId, hackathonId) {
+  return {
+    where: {
+      id: Number(hackathonId),
+      teamId: Number(teamId)
+    }
+  };
+}`,
+    senderName: "Alex Chen",
+    recipientType: "team",
+    recipientName: "Entire Team",
+    direction: "shared",
+    status: "shared",
+    reviewed: true,
+    createdAt: "Yesterday",
+    comments: []
   }
 ];
 
 const INITIAL_NOTIFICATIONS = [
   {
     id: "notif-code-1",
-    type: "code",
-    title: "Code Shared via HackDrop",
+    type: "hackdrop_shared",
+    title: "New Code Shared on HackDrop",
     message: "Samira Patel shared 'Authentication API' (auth.py · Python) directly with you.",
     time: "12 mins ago",
     read: false,
     priority: "high",
-    snippetId: "snip-auth-api"
+    snippetId: "snip-auth-api",
+    targetRoute: "/hackdrop"
   },
   {
-    id: "notif-1",
-    type: "deadline",
-    title: "Upcoming Submission Deadline",
-    message: "DevSprint 2025 submission deadline is in 2 days (Dec 18, 2025). Please ensure all codebase submissions are reviewed.",
+    id: "notif-task-1",
+    type: "task_assigned",
+    title: "Task Assigned",
+    message: "You were assigned 'Integrate Toast & Notification Filters' under DevSprint 2025.",
+    time: "45 mins ago",
+    read: false,
+    priority: "medium",
+    targetRoute: "/hackathon/1?tab=tasks"
+  },
+  {
+    id: "notif-deadline-1",
+    type: "task_deadline",
+    title: "Task Deadline Approaching",
+    message: "DevSprint 2025 submission deadline is Dec 18, 2025. Verify Auth API & Demo Flow tasks.",
     time: "2 hours ago",
     read: false,
-    priority: "high"
+    priority: "high",
+    targetRoute: "/hackathon/1?tab=overview"
   },
   {
-    id: "notif-2",
-    type: "task",
-    title: "New Task Assigned",
-    message: "You have been assigned the task: 'Design Member Profile Cards' under MLH Hackathon.",
-    time: "5 hours ago",
+    id: "notif-reviewed-1",
+    type: "code_reviewed",
+    title: "Code Reviewed on HackDrop",
+    message: "Rahul Sharma's snippet 'Debounced Search Hook' (useDebounce.js) was marked reviewed.",
+    time: "3 hours ago",
+    read: true,
+    priority: "low",
+    snippetId: "snip-use-debounce",
+    targetRoute: "/hackdrop"
+  },
+  {
+    id: "notif-announce-1",
+    type: "team_announcement",
+    title: "Team Announcement",
+    message: "Alex Chen posted in #announcements: Feature freeze for DevSprint 2025 is tonight at 9:00 PM.",
+    time: "4 hours ago",
     read: false,
-    priority: "medium"
+    priority: "medium",
+    targetRoute: "/team-chat"
   },
   {
-    id: "notif-3",
-    type: "team",
-    title: "New Member Joined",
-    message: "Alex Chen added John Doe to the team roster as a UI/UX Designer.",
+    id: "notif-milestone-1",
+    type: "milestone_updated",
+    title: "Milestone Updated",
+    message: "'System Architecture & API Spec' was marked Done for DevSprint 2025.",
     time: "Yesterday",
     read: true,
-    priority: "low"
+    priority: "low",
+    targetRoute: "/hackathon/1?tab=milestones"
   },
   {
-    id: "notif-4",
-    type: "success",
-    title: "Milestone Completed!",
-    message: "Congratulations! The team has resolved all pending Ideation tasks for ETHGlobal London 2026.",
+    id: "notif-ai-1",
+    type: "ai_plan_generated",
+    title: "AI Plan Generated",
+    message: "Sample 7-stage execution roadmap is ready to review in AI Hackathon Planner.",
     time: "Yesterday",
     read: true,
-    priority: "low"
+    priority: "low",
+    targetRoute: "/planner"
+  },
+  {
+    id: "notif-completed-1",
+    type: "task_completed",
+    title: "Task Completed",
+    message: "Samira Patel completed 'Configure PostgreSQL Prisma Schema & Seed Plan'.",
+    time: "Yesterday",
+    read: true,
+    priority: "low",
+    targetRoute: "/analytics"
+  },
+  {
+    id: "notif-project-1",
+    type: "project_update",
+    title: "Project Update",
+    message: "GitHub PR #18 ('Responsive Dashboard Grid') was merged into main.",
+    time: "2 days ago",
+    read: true,
+    priority: "low",
+    targetRoute: "/hackathon/1?tab=github"
   }
 ];
 
@@ -159,6 +245,9 @@ export function HackDropProvider({ children }) {
   );
   const [taskLinks, setTaskLinks] = useState(() =>
     readStorage(STORAGE_KEYS.taskLinks, {
+      "id:task-101": "snip-auth-api",
+      "id:task-102": "snip-use-debounce",
+      "id:task-105": "snip-db-guard",
       "title:implement auth api integration": "snip-auth-api"
     })
   );
@@ -182,6 +271,18 @@ export function HackDropProvider({ children }) {
   useEffect(() => {
     localStorage.setItem(STORAGE_KEYS.vscodeDismissed, JSON.stringify(vsCodeDismissed));
   }, [vsCodeDismissed]);
+
+  const addNotification = useCallback((notifPayload) => {
+    const entry = {
+      id: `notif-${Date.now()}`,
+      time: "Just now",
+      read: false,
+      priority: "medium",
+      ...notifPayload
+    };
+    setNotifications((prev) => [entry, ...prev]);
+    return entry;
+  }, []);
 
   const shareSnippet = useCallback((payload) => {
     const currentUser = localStorage.getItem("userName") || "Alex Chen";
@@ -209,35 +310,46 @@ export function HackDropProvider({ children }) {
       language: detected.id,
       languageLabel: detected.label,
       autoDetected: detected.source !== "manual",
+      teamName: payload.teamName || localStorage.getItem("teamName") || "TechBinder",
+      description: (payload.description || "").trim(),
+      relatedTaskId: payload.relatedTaskId || null,
+      relatedTaskTitle: payload.relatedTaskTitle || null,
       code: payload.code,
       senderName: currentUser,
       recipientType,
       recipientName: recipientLabel,
       direction: payload.simulateReceive ? "received" : "shared",
+      status: "shared",
+      reviewed: false,
       createdAt: "Just now",
       comments: []
     };
 
     setSnippets((prev) => [newSnippet, ...prev]);
 
-    const notif = {
-      id: `notif-code-${Date.now()}`,
-      type: "code",
-      title: "Code Shared via HackDrop",
-      message: `${currentUser} shared '${newSnippet.title}' (${newSnippet.filename} · ${newSnippet.languageLabel}) with ${recipientLabel}.`,
-      time: "Just now",
-      read: false,
-      priority: recipientType === "individual" ? "high" : "medium",
-      snippetId: newSnippet.id
-    };
+    if (newSnippet.relatedTaskId || newSnippet.relatedTaskTitle) {
+      setTaskLinks((prev) => {
+        const next = { ...prev };
+        if (newSnippet.relatedTaskId) next[`id:${newSnippet.relatedTaskId}`] = newSnippet.id;
+        if (newSnippet.relatedTaskTitle) {
+          next[`title:${newSnippet.relatedTaskTitle.trim().toLowerCase()}`] = newSnippet.id;
+        }
+        return next;
+      });
+    }
 
-    setNotifications((prev) => [notif, ...prev]);
-    toast.success(`Shared '${newSnippet.filename}' with ${recipientLabel}!`, {
-      icon: "⚡"
+    addNotification({
+      type: "hackdrop_shared",
+      title: "New Code Shared on HackDrop",
+      message: `${currentUser} shared '${newSnippet.title}' (${newSnippet.filename} · ${newSnippet.languageLabel}) with ${recipientLabel} (local preview).`,
+      priority: recipientType === "individual" ? "high" : "medium",
+      snippetId: newSnippet.id,
+      targetRoute: "/hackdrop"
     });
 
+    toast.success(`Shared '${newSnippet.filename}' with ${recipientLabel} (local preview)`);
     return newSnippet;
-  }, []);
+  }, [addNotification]);
 
   const addComment = useCallback((snippetId, text) => {
     const trimmed = text.trim();
@@ -258,7 +370,7 @@ export function HackDropProvider({ children }) {
           : snip
       )
     );
-    toast.success("Comment added to snippet");
+    toast.success("Comment added locally");
   }, []);
 
   const formatExistingSnippet = useCallback((snippetId) => {
@@ -269,7 +381,7 @@ export function HackDropProvider({ children }) {
         return { ...snip, code: formatted };
       })
     );
-    toast.success("Code formatted cleanly");
+    toast.success("Code formatted");
   }, []);
 
   const toggleSnippetDirection = useCallback((snippetId) => {
@@ -283,6 +395,46 @@ export function HackDropProvider({ children }) {
           : snip
       )
     );
+  }, []);
+
+  const markSnippetReviewed = useCallback((snippetId) => {
+    const target = snippets.find((s) => s.id === snippetId);
+    setSnippets((prev) =>
+      prev.map((snip) =>
+        snip.id === snippetId
+          ? {
+              ...snip,
+              reviewed: !snip.reviewed,
+              status: snip.status === "archived" ? "archived" : "viewed"
+            }
+          : snip
+      )
+    );
+    if (target && !target.reviewed) {
+      addNotification({
+        type: "code_reviewed",
+        title: "Code Reviewed",
+        message: `'${target.title}' (${target.filename}) was marked as reviewed.`,
+        priority: "low",
+        snippetId,
+        targetRoute: "/hackdrop"
+      });
+      toast.success("Marked snippet as reviewed");
+    }
+  }, [snippets, addNotification]);
+
+  const archiveSnippet = useCallback((snippetId) => {
+    setSnippets((prev) =>
+      prev.map((snip) =>
+        snip.id === snippetId
+          ? {
+              ...snip,
+              status: snip.status === "archived" ? "viewed" : "archived"
+            }
+          : snip
+      )
+    );
+    toast.success("Updated snippet archive state");
   }, []);
 
   const linkSnippetToTask = useCallback((taskMeta, snippetId) => {
@@ -306,7 +458,7 @@ export function HackDropProvider({ children }) {
       const byTitle = task.title
         ? taskLinks[`title:${task.title.trim().toLowerCase()}`]
         : null;
-      const snippetId = byId || byTitle;
+      const snippetId = byId || byTitle || task.linkedSnippetId;
       if (!snippetId) return null;
       return snippets.find((s) => s.id === snippetId) || null;
     },
@@ -329,7 +481,7 @@ export function HackDropProvider({ children }) {
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const unreadCodeCount = notifications.filter(
-    (n) => !n.read && n.type === "code"
+    (n) => !n.read && (n.type === "hackdrop_shared" || n.type === "code_reviewed" || n.type === "code")
   ).length;
 
   return (
@@ -348,8 +500,11 @@ export function HackDropProvider({ children }) {
         addComment,
         formatExistingSnippet,
         toggleSnippetDirection,
+        markSnippetReviewed,
+        archiveSnippet,
         linkSnippetToTask,
         getLinkedSnippetForTask,
+        addNotification,
         markNotificationRead,
         markAllNotificationsRead,
         clearNotification

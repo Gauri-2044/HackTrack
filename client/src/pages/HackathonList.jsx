@@ -1,9 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { getHackathons, createHackathon, deleteHackathon } from "../services/hackathon";
+import { useWorkspace } from "../context/workspaceStore";
 
 function HackathonList() {
   const navigate = useNavigate();
+  const { projects: wsProjects, tasks: wsTasks } = useWorkspace();
   const [hackathons, setHackathons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState("active");
@@ -44,19 +46,42 @@ function HackathonList() {
     });
   };
 
-  const loadHackathons = async () => {
+  const loadHackathons = useCallback(async () => {
     setLoading(true);
     const token = localStorage.getItem("token");
+    let loaded = null;
     if (token) {
-      const data = await getHackathons(token, { status: statusFilter });
-      if (data) setHackathons(data);
+      loaded = await getHackathons(token, { status: statusFilter });
+    }
+    if (loaded && loaded.length > 0) {
+      setHackathons(loaded);
+    } else {
+      const mockMapped = wsProjects
+        .filter((p) => (p.status || "active") === statusFilter)
+        .map((p) => {
+          const pTasks = wsTasks.filter((t) => String(t.hackathonId) === String(p.id));
+          return {
+            id: p.id,
+            hackathonName: p.hackathonName,
+            platform: p.platform,
+            status: p.status,
+            stats: {
+              totalTasks: pTasks.length,
+              completedTasks: pTasks.filter((t) => t.status === "completed").length,
+              totalStages: p.stages?.length || 0,
+              completedStages: p.stages?.filter((s) => s.status === "done" || s.status === "completed").length || 0
+            }
+          };
+        });
+      setHackathons(mockMapped);
     }
     setLoading(false);
-  };
+  }, [statusFilter, wsProjects, wsTasks]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadHackathons();
-  }, [statusFilter]);
+  }, [loadHackathons]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -126,25 +151,42 @@ function HackathonList() {
           </p>
         </div>
         
-        <button 
-          onClick={() => setShowAddModal(true)} 
-          className="dash-logout-btn"
-          style={{ 
-            background: "var(--accent-gradient)", 
-            color: "var(--bg-primary)", 
-            border: "none", 
-            fontWeight: "700", 
-            padding: "12px 24px", 
-            borderRadius: "12px", 
-            cursor: "pointer",
-            boxShadow: "0 4px 12px rgba(79, 209, 197, 0.25)",
-            transition: "transform 0.2s ease"
-          }}
-          onMouseEnter={(e) => e.target.style.transform = "scale(1.03)"}
-          onMouseLeave={(e) => e.target.style.transform = "scale(1)"}
-        >
-          + Register Hackathon
-        </button>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => navigate("/planner")}
+            className="dash-logout-btn"
+            style={{
+              padding: "12px 18px",
+              borderRadius: "12px",
+              fontWeight: "700",
+              borderColor: "rgba(139, 92, 246, 0.35)",
+              color: "var(--accent-purple)"
+            }}
+          >
+            AI Hackathon Planner
+          </button>
+
+          <button 
+            onClick={() => setShowAddModal(true)} 
+            className="dash-logout-btn"
+            style={{ 
+              background: "var(--accent-gradient)", 
+              color: "var(--bg-primary)", 
+              border: "none", 
+              fontWeight: "700", 
+              padding: "12px 24px", 
+              borderRadius: "12px", 
+              cursor: "pointer",
+              boxShadow: "0 4px 12px rgba(79, 209, 197, 0.25)",
+              transition: "transform 0.2s ease"
+            }}
+            onMouseEnter={(e) => e.target.style.transform = "scale(1.03)"}
+            onMouseLeave={(e) => e.target.style.transform = "scale(1)"}
+          >
+            + Register Hackathon
+          </button>
+        </div>
       </div>
 
       {/* SEARCH AND FILTERS */}

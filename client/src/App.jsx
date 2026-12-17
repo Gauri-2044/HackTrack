@@ -1,11 +1,14 @@
 import AppRoutes from "./utils/AppRoutes";
 import { HackDropProvider } from "./context/HackDropContext";
+import { WorkspaceProvider } from "./context/WorkspaceContext";
 
 function App() {
   return (
-    <HackDropProvider>
-      <AppRoutes />
-    </HackDropProvider>
+    <WorkspaceProvider>
+      <HackDropProvider>
+        <AppRoutes />
+      </HackDropProvider>
+    </WorkspaceProvider>
   );
 }
 

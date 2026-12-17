@@ -13,8 +13,9 @@ function HackDrop() {
     setVsCodeDismissed
   } = useHackDrop();
 
-  const [activeMode, setActiveMode] = useState("feed"); // 'feed' | 'share'
-  const [filter, setFilter] = useState("all"); // 'all' | 'received' | 'shared' | 'team' | 'individual'
+  // 3 primary tabs: 'received' | 'sent' | 'share'
+  const [activeTab, setActiveTab] = useState("received");
+  const [statusFilter, setStatusFilter] = useState("active"); // 'active' | 'all' | 'archived'
   const [searchQuery, setSearchQuery] = useState("");
   const [members, setMembers] = useState([]);
 
@@ -36,23 +37,35 @@ function HackDrop() {
 
   useEffect(() => {
     if (!highlightedSnippetId) return;
+    const match = snippets.find((s) => s.id === highlightedSnippetId);
+    if (match) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setActiveTab(match.direction === "shared" ? "sent" : "received");
+    }
     const el = document.getElementById(`hackdrop-card-${highlightedSnippetId}`);
     if (el) {
       el.scrollIntoView({ behavior: "smooth", block: "center" });
     }
     const timer = setTimeout(() => setHighlightedSnippetId(null), 3200);
     return () => clearTimeout(timer);
-  }, [highlightedSnippetId, setHighlightedSnippetId]);
+  }, [highlightedSnippetId, snippets, setHighlightedSnippetId]);
+
+  const receivedCount = useMemo(
+    () => snippets.filter((s) => s.direction === "received" && s.status !== "archived").length,
+    [snippets]
+  );
+  const sentCount = useMemo(
+    () => snippets.filter((s) => s.direction === "shared" && s.status !== "archived").length,
+    [snippets]
+  );
 
   const filteredSnippets = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return snippets.filter((snip) => {
-      if (filter === "received" && snip.direction !== "received") return false;
-      if (filter === "shared" && snip.direction !== "shared") return false;
-      if (filter === "team" && snip.recipientType !== "team") return false;
-      if (filter === "individual" && snip.recipientType !== "individual") {
-        return false;
-      }
+      if (activeTab === "received" && snip.direction !== "received") return false;
+      if (activeTab === "sent" && snip.direction !== "shared") return false;
+      if (statusFilter === "active" && snip.status === "archived") return false;
+      if (statusFilter === "archived" && snip.status !== "archived") return false;
 
       if (!query) return true;
       return (
@@ -60,14 +73,15 @@ function HackDrop() {
         snip.filename?.toLowerCase().includes(query) ||
         snip.languageLabel?.toLowerCase().includes(query) ||
         snip.senderName?.toLowerCase().includes(query) ||
-        snip.recipientName?.toLowerCase().includes(query)
+        snip.recipientName?.toLowerCase().includes(query) ||
+        snip.relatedTaskTitle?.toLowerCase().includes(query)
       );
     });
-  }, [snippets, filter, searchQuery]);
+  }, [snippets, activeTab, statusFilter, searchQuery]);
 
   const handleAfterShare = (createdSnippet) => {
-    setActiveMode("feed");
-    setFilter("all");
+    setActiveTab("sent");
+    setStatusFilter("active");
     if (createdSnippet?.id) {
       setHighlightedSnippetId(createdSnippet.id);
     }
@@ -85,8 +99,7 @@ function HackDrop() {
             <span className="hackdrop-brand-pill">Code Sharing Widget</span>
           </div>
           <p className="hackdrop-subtitle">
-            Share formatted, syntax-highlighted code snippets with teammates or
-            the entire team, discuss inline, and attach drops to tasks.
+            Share structured, syntax-highlighted code artifacts across your team, mark drops reviewed, and link snippets to tasks.
           </p>
         </div>
 
@@ -117,27 +130,27 @@ function HackDrop() {
             type="button"
             className="hackdrop-primary-btn"
             onClick={() =>
-              setActiveMode((prev) => (prev === "share" ? "feed" : "share"))
+              setActiveTab((prev) => (prev === "share" ? "received" : "share"))
             }
           >
-            {activeMode === "share" ? "View Shared Code" : "+ Share Code"}
+            {activeTab === "share" ? "View Received" : "+ Share Code"}
           </button>
         </div>
       </div>
 
-      {/* Mode Switcher */}
+      {/* 3 Primary Tabs: Received | Sent | Share Code */}
       <div className="hackdrop-controls-bar">
         <div className="hackdrop-mode-switch" role="tablist">
           <button
             type="button"
             role="tab"
-            aria-selected={activeMode === "feed"}
+            aria-selected={activeTab === "received"}
             className={`hackdrop-mode-btn ${
-              activeMode === "feed" ? "active" : ""
+              activeTab === "received" ? "active" : ""
             }`}
-            onClick={() => setActiveMode("feed")}
+            onClick={() => setActiveTab("received")}
           >
-            <span>Received &amp; Team Snippets</span>
+            <span>Received</span>
             <span
               style={{
                 fontSize: "0.72rem",
@@ -147,24 +160,47 @@ function HackDrop() {
                 color: "var(--accent-teal)"
               }}
             >
-              {snippets.length}
+              {receivedCount}
             </span>
           </button>
 
           <button
             type="button"
             role="tab"
-            aria-selected={activeMode === "share"}
+            aria-selected={activeTab === "sent"}
             className={`hackdrop-mode-btn ${
-              activeMode === "share" ? "active" : ""
+              activeTab === "sent" ? "active" : ""
             }`}
-            onClick={() => setActiveMode("share")}
+            onClick={() => setActiveTab("sent")}
           >
-            <span>Share Code (Empty Box)</span>
+            <span>Sent</span>
+            <span
+              style={{
+                fontSize: "0.72rem",
+                padding: "1px 7px",
+                borderRadius: "99px",
+                background: "rgba(59, 130, 246, 0.14)",
+                color: "var(--accent-blue)"
+              }}
+            >
+              {sentCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "share"}
+            className={`hackdrop-mode-btn ${
+              activeTab === "share" ? "active" : ""
+            }`}
+            onClick={() => setActiveTab("share")}
+          >
+            <span>Share Code</span>
           </button>
         </div>
 
-        {activeMode === "feed" && (
+        {activeTab !== "share" && (
           <div className="hackdrop-search-wrap">
             <svg
               className="hackdrop-search-icon"
@@ -181,7 +217,7 @@ function HackDrop() {
             <input
               type="text"
               className="hackdrop-search-input"
-              placeholder="Search snippets, files, languages..."
+              placeholder="Search snippets, files, tasks..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -190,7 +226,7 @@ function HackDrop() {
       </div>
 
       {/* Share Mode: Empty Text Box Widget */}
-      {activeMode === "share" ? (
+      {activeTab === "share" ? (
         <section>
           <div className="hackdrop-widget-caption">
             <span>HackDrop Code Sharing Widget</span>
@@ -202,23 +238,21 @@ function HackDrop() {
         </section>
       ) : (
         <section>
-          {/* Feed Filters */}
+          {/* Status Filters */}
           <div className="hackdrop-filter-row">
             <div className="hackdrop-filter-pills">
               {[
-                { id: "all", label: "All Snippets" },
-                { id: "received", label: "Received" },
-                { id: "shared", label: "Shared by Me" },
-                { id: "team", label: "Entire Team" },
-                { id: "individual", label: "Direct (1-on-1)" }
+                { id: "active", label: "Active Snippets" },
+                { id: "all", label: "Include Archived" },
+                { id: "archived", label: "Archived Only" }
               ].map((pill) => (
                 <button
                   key={pill.id}
                   type="button"
                   className={`hackdrop-filter-pill ${
-                    filter === pill.id ? "active" : ""
+                    statusFilter === pill.id ? "active" : ""
                   }`}
-                  onClick={() => setFilter(pill.id)}
+                  onClick={() => setStatusFilter(pill.id)}
                 >
                   {pill.label}
                 </button>
@@ -226,7 +260,6 @@ function HackDrop() {
             </div>
           </div>
 
-          {/* Widget Section Caption matching provided UI */}
           <div className="hackdrop-widget-caption">
             <span>HackDrop Code Sharing Widget</span>
             <span className="hackdrop-widget-caption-hint">
@@ -235,14 +268,13 @@ function HackDrop() {
             </span>
           </div>
 
-          {/* Snippet Cards */}
           {filteredSnippets.length === 0 ? (
             <div className="hackdrop-empty-state">
-              <p>No code snippets match this filter yet.</p>
+              <p>No snippets found in {activeTab} view.</p>
               <button
                 type="button"
                 className="hackdrop-primary-btn"
-                onClick={() => setActiveMode("share")}
+                onClick={() => setActiveTab("share")}
               >
                 + Share Code Now
               </button>

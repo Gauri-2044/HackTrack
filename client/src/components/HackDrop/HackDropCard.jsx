@@ -14,8 +14,13 @@ function getInitials(name = "") {
 }
 
 function HackDropCard({ snippet, isHighlighted = false }) {
-  const { addComment, formatExistingSnippet, toggleSnippetDirection } =
-    useHackDrop();
+  const {
+    addComment,
+    formatExistingSnippet,
+    toggleSnippetDirection,
+    markSnippetReviewed,
+    archiveSnippet
+  } = useHackDrop();
 
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentText, setCommentText] = useState("");
@@ -23,6 +28,12 @@ function HackDropCard({ snippet, isHighlighted = false }) {
   const lineCount = snippet.code ? snippet.code.split("\n").length : 0;
   const commentCount = snippet.comments?.length || 0;
   const isReceived = snippet.direction === "received";
+  const statusLabel =
+    snippet.status === "archived"
+      ? "Archived"
+      : snippet.status === "viewed"
+      ? "Viewed"
+      : "Shared";
 
   const handleCommentSubmit = (e) => {
     e.preventDefault();
@@ -40,6 +51,16 @@ function HackDropCard({ snippet, isHighlighted = false }) {
       <div className="hackdrop-card-header">
         <div className="hackdrop-card-title-group">
           <h3 className="hackdrop-card-title">{snippet.title}</h3>
+          {snippet.relatedTaskTitle && (
+            <span className="ht-pill blue" style={{ fontSize: "0.7rem", padding: "2px 9px" }}>
+              Task: {snippet.relatedTaskTitle}
+            </span>
+          )}
+          {snippet.reviewed && (
+            <span className="ht-pill teal" style={{ fontSize: "0.7rem", padding: "2px 9px" }}>
+              Reviewed ✓
+            </span>
+          )}
         </div>
         <span className="hackdrop-snippet-badge">Code snippet</span>
       </div>
@@ -71,6 +92,12 @@ function HackDropCard({ snippet, isHighlighted = false }) {
         )}
       </div>
 
+      {snippet.description && (
+        <p style={{ margin: "0 0 14px", fontSize: "0.86rem", color: "var(--text-secondary)" }}>
+          {snippet.description}
+        </p>
+      )}
+
       {/* Inner Rounded Code Box */}
       <CodeBox
         code={snippet.code}
@@ -91,6 +118,7 @@ function HackDropCard({ snippet, isHighlighted = false }) {
           <span className="hackdrop-share-text">
             Shared by <strong>{snippet.senderName}</strong> &middot; To{" "}
             <strong>{snippet.recipientName}</strong>
+            {snippet.teamName ? ` (${snippet.teamName})` : ""}
           </span>
 
           <div className="hackdrop-status-row">
@@ -99,19 +127,35 @@ function HackDropCard({ snippet, isHighlighted = false }) {
                 isReceived ? "received" : "shared"
               }`}
             >
-              {isReceived ? "Received" : "Shared"}
+              {isReceived ? "Received" : "Sent"} &middot; {statusLabel}
             </span>
             <span className="hackdrop-time-label">{snippet.createdAt}</span>
           </div>
         </div>
 
-        <button
-          type="button"
-          className="hackdrop-comments-count-btn"
-          onClick={() => setCommentsOpen((prev) => !prev)}
-        >
-          {commentCount} {commentCount === 1 ? "comment" : "comments"}
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className={`ht-btn ht-btn-sm ${snippet.reviewed ? "ht-btn-primary" : ""}`}
+            onClick={() => markSnippetReviewed(snippet.id)}
+          >
+            {snippet.reviewed ? "Reviewed" : "Mark as Reviewed"}
+          </button>
+          <button
+            type="button"
+            className="ht-btn ht-btn-sm"
+            onClick={() => archiveSnippet(snippet.id)}
+          >
+            {snippet.status === "archived" ? "Unarchive" : "Archive"}
+          </button>
+          <button
+            type="button"
+            className="hackdrop-comments-count-btn"
+            onClick={() => setCommentsOpen((prev) => !prev)}
+          >
+            {commentCount} {commentCount === 1 ? "comment" : "comments"}
+          </button>
+        </div>
       </div>
 
       {/* Discuss this code row */}
@@ -131,9 +175,9 @@ function HackDropCard({ snippet, isHighlighted = false }) {
           type="button"
           className="hackdrop-preview-switch"
           onClick={() => toggleSnippetDirection(snippet.id)}
-          title="Toggle between Received and Shared preview badge"
+          title="Toggle between Received and Sent view"
         >
-          {isReceived ? "View as Shared" : "Preview Received"}
+          {isReceived ? "View in Sent" : "Preview Received"}
         </button>
       </div>
 

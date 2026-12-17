@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { getTeamMembers, updateMemberProfile } from "../services/team";
 
 function MemberProfile() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [member, setMember] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
@@ -93,13 +94,32 @@ function MemberProfile() {
     <div className="dash-content" style={{ animation: "fadeIn 0.4s ease" }}>
       
       {/* HEADER TITLE */}
-      <div style={{ marginBottom: "32px" }}>
-        <h1 style={{ fontSize: "2.2rem", fontWeight: 800, color: "var(--text-primary)", letterSpacing: "-0.5px" }}>
-          Member <span style={{ color: "var(--accent-teal)" }}>Profile</span>
-        </h1>
-        <p style={{ color: "var(--text-secondary)", marginTop: "4px" }}>
-          Manage your contact credentials and view performance contributions.
-        </p>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px", marginBottom: "32px" }}>
+        <div>
+          <h1 style={{ fontSize: "2.2rem", fontWeight: 800, color: "var(--text-primary)", letterSpacing: "-0.5px", margin: 0 }}>
+            Member <span style={{ color: "var(--accent-teal)" }}>Profile</span>
+          </h1>
+          <p style={{ color: "var(--text-secondary)", marginTop: "4px" }}>
+            Manage your contact credentials and view performance contributions.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => navigate("/growth")}
+          style={{
+            background: "var(--accent-teal)",
+            color: "#0b0b0f",
+            border: "none",
+            fontWeight: 700,
+            padding: "10px 18px",
+            borderRadius: "10px",
+            cursor: "pointer",
+            fontSize: "0.86rem"
+          }}
+        >
+          Open My Growth Tracker &rarr;
+        </button>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1.8fr", gap: "32px", alignItems: "start" }}>
