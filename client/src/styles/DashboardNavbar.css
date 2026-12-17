@@ -142,3 +142,19 @@
     font-size: 0.64rem;
   }
 }
+
+/* On AI Chat & Team Chat pages, anchor bottom navbar cleanly to the left on desktop so the floating composer sticks beside it on the right */
+@media (min-width: 1024px) {
+  .dash-navbar-container.with-floating-chat {
+    left: max(24px, calc(50% - 600px));
+    transform: none;
+    max-width: 500px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 1023px) {
+  .dash-navbar-container.with-floating-chat {
+    bottom: 16px;
+  }
+}

@@ -24,6 +24,7 @@ function AIChat() {
     regenerateLastAIResponse
   } = useWorkspace();
 
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [activeConvId, setActiveConvId] = useState(
     () => aiConversations[0]?.id || null
   );
@@ -54,7 +55,9 @@ function AIChat() {
       case "Team":
         return [team.teamName];
       case "Milestone":
-        return projects.flatMap((p) => p.stages.map((s) => `${p.hackathonName} · ${s.stageName}`));
+        return projects.flatMap((p) =>
+          p.stages.map((s) => `${p.hackathonName} · ${s.stageName}`)
+        );
       case "Task":
         return tasks.map((t) => t.title);
       default:
@@ -83,8 +86,10 @@ function AIChat() {
   const handleContextTypeChange = (nextType) => {
     setSelectedContextType(nextType);
     let nextTarget = team.teamName;
-    if (nextType === "Hackathon") nextTarget = projects[0]?.hackathonName || "DevSprint 2025";
-    if (nextType === "Project") nextTarget = projects[0]?.projectName || "HackTrack Execution Suite";
+    if (nextType === "Hackathon")
+      nextTarget = projects[0]?.hackathonName || "DevSprint 2025";
+    if (nextType === "Project")
+      nextTarget = projects[0]?.projectName || "HackTrack Execution Suite";
     if (nextType === "Milestone") {
       const firstStage = projects[0]?.stages?.[0];
       nextTarget = firstStage
@@ -110,9 +115,13 @@ function AIChat() {
   };
 
   const handleNewChat = () => {
-    const created = createAIConversation(selectedContextType, selectedContextTarget);
+    const created = createAIConversation(
+      selectedContextType,
+      selectedContextTarget
+    );
     setActiveConvId(created.id);
     setDraft("");
+    setHistoryOpen(false);
   };
 
   const handleSend = async (textToSend) => {
@@ -189,165 +198,76 @@ function AIChat() {
 
   return (
     <div className="dash-content ht-page">
-      {/* Page Header */}
-      <div className="ht-page-header">
-        <div>
-          <div className="ht-badge-row" style={{ marginBottom: "8px" }}>
-            <span className="ht-pill purple">AI Planning Assistant</span>
-            <span className="ht-pill">Simulated Frontend Prototype</span>
+      {/* Centered Header */}
+      <div className="chat-centered-wrap">
+        <div className="ht-page-header" style={{ marginBottom: "18px" }}>
+          <div>
+            <div className="ht-badge-row" style={{ marginBottom: "8px" }}>
+              <span className="ht-pill purple">AI Planning Assistant</span>
+              <span className="ht-pill">Simulated Frontend Prototype</span>
+            </div>
+            <h1 className="ht-page-title">
+              AI <span>Chat Room</span>
+            </h1>
           </div>
-          <h1 className="ht-page-title">
-            AI <span>Chat Room</span>
-          </h1>
-          <p className="ht-page-subtitle">
-            Plan milestones, decompose tasks, inspect risks, and unblock team decisions with scoped hackathon context.
-          </p>
+
+          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="ht-btn"
+              onClick={() => setHistoryOpen(true)}
+            >
+              <svg
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
+              </svg>
+              <span>History ({aiConversations.length})</span>
+            </button>
+            <button
+              type="button"
+              className="ht-btn ht-btn-primary"
+              onClick={handleNewChat}
+            >
+              + New Chat
+            </button>
+          </div>
         </div>
 
-        <button
-          type="button"
-          className="ht-btn ht-btn-primary"
-          onClick={handleNewChat}
-        >
-          + New Chat
-        </button>
-      </div>
-
-      {/* Main Split Shell */}
-      <div className="chat-shell">
-        {/* LEFT SIDEBAR: HISTORY */}
-        <aside className="chat-sidebar" aria-label="AI Chat History">
-          <button
-            type="button"
-            className="ht-btn ht-btn-primary"
-            style={{ width: "100%" }}
-            onClick={handleNewChat}
-          >
-            + New Chat
-          </button>
-
-          <input
-            type="text"
-            className="ht-input"
-            placeholder="Search conversations..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-          />
-
-          <div className="ht-label" style={{ marginTop: "6px", marginBottom: "2px" }}>
-            Recent Conversations ({filteredConversations.length})
-          </div>
-
-          {filteredConversations.length === 0 ? (
-            <p style={{ color: "var(--text-muted)", fontSize: "0.82rem", margin: "8px 0" }}>
-              No matching conversations.
-            </p>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              {filteredConversations.map((conv) => {
-                const isActive = conv.id === activeConvId;
-                return (
-                  <div
-                    key={conv.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => {
-                      setActiveConvId(conv.id);
-                      setSelectedContextType(conv.contextType || "Hackathon");
-                      setSelectedContextTarget(
-                        conv.contextTarget || projects[0]?.hackathonName || "DevSprint 2025"
-                      );
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") setActiveConvId(conv.id);
-                    }}
-                    className={`chat-conv-item ${isActive ? "active" : ""}`}
-                  >
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      {editingConvId === conv.id ? (
-                        <input
-                          type="text"
-                          className="ht-input"
-                          style={{ padding: "4px 8px", fontSize: "0.8rem" }}
-                          value={editTitleValue}
-                          onChange={(e) => setEditTitleValue(e.target.value)}
-                          onClick={(e) => e.stopPropagation()}
-                          onBlur={() => submitRename(conv.id)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter") submitRename(conv.id);
-                          }}
-                          autoFocus
-                        />
-                      ) : (
-                        <>
-                          <div
-                            style={{
-                              fontSize: "0.84rem",
-                              fontWeight: 700,
-                              whiteSpace: "nowrap",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis"
-                            }}
-                          >
-                            {conv.title}
-                          </div>
-                          <div style={{ fontSize: "0.71rem", color: "var(--text-muted)", marginTop: "2px" }}>
-                            {conv.contextType} &middot; {conv.updatedAt}
-                          </div>
-                        </>
-                      )}
-                    </div>
-
-                    <div style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
-                      <button
-                        type="button"
-                        onClick={(e) => startRename(conv, e)}
-                        title="Rename conversation"
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "var(--text-muted)",
-                          cursor: "pointer",
-                          fontSize: "0.74rem",
-                          padding: "2px 4px"
-                        }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={(e) => handleDeleteConv(conv.id, e)}
-                        title="Delete conversation"
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "var(--text-muted)",
-                          cursor: "pointer",
-                          fontSize: "0.9rem",
-                          padding: "2px 4px"
-                        }}
-                      >
-                        &times;
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </aside>
-
-        {/* RIGHT MAIN CHAT AREA */}
-        <section className="chat-main">
+        {/* CENTERED CHAT PANEL ONLY */}
+        <section className="chat-main centered">
           {/* Context Selector Bar */}
           <div className="chat-main-header">
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                flexWrap: "wrap"
+              }}
+            >
               <span className="ht-pill teal">
                 Context: {effectiveContextType} &middot; {effectiveContextTarget}
               </span>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                flexWrap: "wrap"
+              }}
+            >
               <select
                 className="ht-select"
                 style={{ width: "auto", padding: "6px 10px", fontSize: "0.8rem" }}
@@ -364,7 +284,12 @@ function AIChat() {
 
               <select
                 className="ht-select"
-                style={{ width: "auto", maxWidth: "220px", padding: "6px 10px", fontSize: "0.8rem" }}
+                style={{
+                  width: "auto",
+                  maxWidth: "220px",
+                  padding: "6px 10px",
+                  fontSize: "0.8rem"
+                }}
                 value={effectiveContextTarget}
                 onChange={(e) => handleContextTargetChange(e.target.value)}
                 aria-label="Select AI context target"
@@ -406,7 +331,7 @@ function AIChat() {
           {/* Messages or Welcome State */}
           <div className="chat-messages-scroll">
             {!activeConversation || activeConversation.messages.length === 0 ? (
-              <div style={{ padding: "12px 4px" }}>
+              <div style={{ padding: "8px 4px" }}>
                 <div
                   style={{
                     background: "var(--bg-tertiary)",
@@ -416,14 +341,32 @@ function AIChat() {
                     marginBottom: "18px"
                   }}
                 >
-                  <span className="ht-pill purple" style={{ marginBottom: "10px" }}>
+                  <span
+                    className="ht-pill purple"
+                    style={{ marginBottom: "10px" }}
+                  >
                     HackTrack AI Assistant
                   </span>
-                  <h2 style={{ fontSize: "1.25rem", fontWeight: 800, color: "var(--text-primary)", margin: "0 0 8px" }}>
+                  <h2
+                    style={{
+                      fontSize: "1.25rem",
+                      fontWeight: 800,
+                      color: "var(--text-primary)",
+                      margin: "0 0 8px"
+                    }}
+                  >
                     Plan smarter for {effectiveContextTarget}
                   </h2>
-                  <p style={{ color: "var(--text-secondary)", fontSize: "0.88rem", margin: 0 }}>
-                    Choose a suggested prompt below, trigger a quick action above, or ask a question. Responses are simulated locally using frontend prototype data.
+                  <p
+                    style={{
+                      color: "var(--text-secondary)",
+                      fontSize: "0.88rem",
+                      margin: 0
+                    }}
+                  >
+                    Choose a suggested prompt below, trigger a quick action
+                    above, or type in the floating chat box at the bottom-right.
+                    Responses are simulated locally using frontend prototype data.
                   </p>
                 </div>
 
@@ -436,7 +379,14 @@ function AIChat() {
                       className="ai-prompt-card"
                       onClick={() => handleSend(item.prompt)}
                     >
-                      <div style={{ color: "var(--accent-teal)", fontSize: "0.72rem", marginBottom: "4px", fontWeight: 700 }}>
+                      <div
+                        style={{
+                          color: "var(--accent-teal)",
+                          fontSize: "0.72rem",
+                          marginBottom: "4px",
+                          fontWeight: 700
+                        }}
+                      >
                         Prompt
                       </div>
                       {item.title}
@@ -459,10 +409,19 @@ function AIChat() {
                         {isUser ? "AC" : "AI"}
                       </div>
 
-                      <div style={{ display: "flex", flexDirection: "column", gap: "6px", minWidth: 0 }}>
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "6px",
+                          minWidth: 0
+                        }}
+                      >
                         <div className="chat-bubble">
                           {isUser ? (
-                            <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>{msg.text}</p>
+                            <p style={{ margin: 0, whiteSpace: "pre-wrap" }}>
+                              {msg.text}
+                            </p>
                           ) : (
                             <AIMessageRenderer content={msg.text} />
                           )}
@@ -536,31 +495,208 @@ function AIChat() {
             )}
             <div ref={messagesEndRef} />
           </div>
+        </section>
+      </div>
 
-          {/* Composer */}
-          <div className="chat-composer">
-            <div style={{ display: "flex", gap: "10px", alignItems: "flex-end" }}>
-              <textarea
-                className="ht-textarea"
-                rows={2}
-                placeholder={`Ask AI Assistant about ${effectiveContextTarget}... (Enter to send, Shift+Enter for new line)`}
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                onKeyDown={handleKeyDown}
-                style={{ resize: "none" }}
-              />
+      {/* HIDDEN HISTORY SLIDE-OUT DRAWER */}
+      {historyOpen && (
+        <div
+          className="chat-drawer-backdrop"
+          onClick={() => setHistoryOpen(false)}
+        >
+          <aside
+            className="chat-drawer-panel"
+            aria-label="AI Chat History"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center"
+              }}
+            >
+              <strong style={{ fontSize: "1rem", color: "var(--text-primary)" }}>
+                AI Chat History
+              </strong>
               <button
                 type="button"
-                className="ht-btn ht-btn-primary"
-                style={{ height: "44px", flexShrink: 0 }}
-                onClick={() => handleSend()}
-                disabled={!draft.trim() || isTyping}
+                onClick={() => setHistoryOpen(false)}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "var(--text-muted)",
+                  fontSize: "1.4rem",
+                  cursor: "pointer",
+                  lineHeight: 1
+                }}
+                aria-label="Close history drawer"
               >
-                Send
+                &times;
               </button>
             </div>
-          </div>
-        </section>
+
+            <button
+              type="button"
+              className="ht-btn ht-btn-primary"
+              style={{ width: "100%" }}
+              onClick={handleNewChat}
+            >
+              + New Chat
+            </button>
+
+            <input
+              type="text"
+              className="ht-input"
+              placeholder="Search conversations..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+
+            <div className="ht-label" style={{ marginBottom: 0 }}>
+              Recent Conversations ({filteredConversations.length})
+            </div>
+
+            {filteredConversations.length === 0 ? (
+              <p
+                style={{
+                  color: "var(--text-muted)",
+                  fontSize: "0.82rem",
+                  margin: "8px 0"
+                }}
+              >
+                No matching conversations.
+              </p>
+            ) : (
+              <div
+                style={{ display: "flex", flexDirection: "column", gap: "6px" }}
+              >
+                {filteredConversations.map((conv) => {
+                  const isActive = conv.id === activeConvId;
+                  return (
+                    <div
+                      key={conv.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        setActiveConvId(conv.id);
+                        setSelectedContextType(conv.contextType || "Hackathon");
+                        setSelectedContextTarget(
+                          conv.contextTarget ||
+                            projects[0]?.hackathonName ||
+                            "DevSprint 2025"
+                        );
+                        setHistoryOpen(false);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          setActiveConvId(conv.id);
+                          setHistoryOpen(false);
+                        }
+                      }}
+                      className={`chat-conv-item ${isActive ? "active" : ""}`}
+                    >
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        {editingConvId === conv.id ? (
+                          <input
+                            type="text"
+                            className="ht-input"
+                            style={{ padding: "4px 8px", fontSize: "0.8rem" }}
+                            value={editTitleValue}
+                            onChange={(e) => setEditTitleValue(e.target.value)}
+                            onClick={(e) => e.stopPropagation()}
+                            onBlur={() => submitRename(conv.id)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") submitRename(conv.id);
+                            }}
+                            autoFocus
+                          />
+                        ) : (
+                          <>
+                            <div
+                              style={{
+                                fontSize: "0.84rem",
+                                fontWeight: 700,
+                                whiteSpace: "nowrap",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis"
+                              }}
+                            >
+                              {conv.title}
+                            </div>
+                            <div
+                              style={{
+                                fontSize: "0.71rem",
+                                color: "var(--text-muted)",
+                                marginTop: "2px"
+                              }}
+                            >
+                              {conv.contextType} &middot; {conv.updatedAt}
+                            </div>
+                          </>
+                        )}
+                      </div>
+
+                      <div style={{ display: "flex", gap: "4px", flexShrink: 0 }}>
+                        <button
+                          type="button"
+                          onClick={(e) => startRename(conv, e)}
+                          title="Rename conversation"
+                          style={{
+                            background: "none",
+                            border: "none",
+                            color: "var(--text-muted)",
+                            cursor: "pointer",
+                            fontSize: "0.74rem",
+                            padding: "2px 4px"
+                          }}
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteConv(conv.id, e)}
+                          title="Delete conversation"
+                          style={{
+                            background: "none",
+                            border: "none",
+                            color: "var(--text-muted)",
+                            cursor: "pointer",
+                            fontSize: "0.9rem",
+                            padding: "2px 4px"
+                          }}
+                        >
+                          &times;
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+
+      {/* FIXED FLOATING COMPOSER STICKING RIGHT OF BOTTOM NAVBAR */}
+      <div className="chat-floating-composer">
+        <textarea
+          className="chat-floating-textarea"
+          rows={1}
+          placeholder={`Ask AI about ${effectiveContextTarget}... (Enter to send)`}
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={handleKeyDown}
+          aria-label="Message AI Assistant"
+        />
+        <button
+          type="button"
+          className="chat-floating-send-btn"
+          onClick={() => handleSend()}
+          disabled={!draft.trim() || isTyping}
+        >
+          Send
+        </button>
       </div>
     </div>
   );

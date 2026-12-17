@@ -1,12 +1,18 @@
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useHackDrop } from "../../context/hackDropStore";
 
 function VSCodeExtensionPopup() {
+  const location = useLocation();
   const { vsCodeDismissed, setVsCodeDismissed } = useHackDrop();
   const [showInstallCmd, setShowInstallCmd] = useState(false);
 
-  if (vsCodeDismissed) return null;
+  const isChatRoute =
+    location.pathname.startsWith("/ai-assistant") ||
+    location.pathname.startsWith("/team-chat");
+
+  if (vsCodeDismissed || isChatRoute) return null;
 
   const installCmd = "code --install-extension hacktrack.hackdrop-vscode";
 

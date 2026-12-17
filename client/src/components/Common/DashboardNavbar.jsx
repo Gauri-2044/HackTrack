@@ -6,22 +6,28 @@ function DashboardNavbar() {
   const location = useLocation();
   const path = location.pathname;
   const { unreadCount, unreadCodeCount } = useHackDrop();
+  const isChatPage =
+    path.startsWith("/ai-assistant") || path.startsWith("/team-chat");
 
   // Determine active item based on route path
   const getActiveTab = () => {
     if (path.startsWith("/dashboard")) return "home";
-    if (path.startsWith("/team")) return "search";
+    if (path === "/team" || path.startsWith("/team/")) return "search";
     if (path.startsWith("/hackathons") || path.startsWith("/hackathon")) return "explore";
     if (path.startsWith("/hackdrop")) return "hackdrop";
     if (path.startsWith("/notification")) return "message";
     if (path.startsWith("/members")) return "profile";
-    return "home";
+    return "";
   };
 
   const activeTab = getActiveTab();
 
   return (
-    <div className="dash-navbar-container">
+    <div
+      className={`dash-navbar-container ${
+        isChatPage ? "with-floating-chat" : ""
+      }`}
+    >
       <nav className="curved-navbar">
         
         {/* TAB 1: HOME (Dashboard) */}
