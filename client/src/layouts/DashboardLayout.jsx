@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { Outlet, useNavigate, Link } from "react-router-dom";
 import DashboardNavbar from "../components/Common/DashboardNavbar";
+import VSCodeExtensionPopup from "../components/HackDrop/VSCodeExtensionPopup";
 import "../styles/Dashboard.css"; // Import dashboard styles for top header
+import "../styles/HackDrop.css";
 
 function DashboardLayout() {
   const navigate = useNavigate();
@@ -100,6 +102,9 @@ function DashboardLayout() {
 
       {/* BOTTOM NAV BAR */}
       <DashboardNavbar />
+
+      {/* FLOATING VS CODE EXTENSION POPUP */}
+      <VSCodeExtensionPopup />
     </div>
   );
 }

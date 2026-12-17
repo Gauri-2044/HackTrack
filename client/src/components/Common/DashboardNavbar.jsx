@@ -1,15 +1,18 @@
 import { Link, useLocation } from "react-router-dom";
 import "../../styles/DashboardNavbar.css";
+import { useHackDrop } from "../../context/hackDropStore";
 
 function DashboardNavbar() {
   const location = useLocation();
   const path = location.pathname;
+  const { unreadCount, unreadCodeCount } = useHackDrop();
 
   // Determine active item based on route path
   const getActiveTab = () => {
     if (path.startsWith("/dashboard")) return "home";
     if (path.startsWith("/team")) return "search";
     if (path.startsWith("/hackathons") || path.startsWith("/hackathon")) return "explore";
+    if (path.startsWith("/hackdrop")) return "hackdrop";
     if (path.startsWith("/notification")) return "message";
     if (path.startsWith("/members")) return "profile";
     return "home";
@@ -66,7 +69,23 @@ function DashboardNavbar() {
           <span className="nav-tab-label">Explore</span>
         </Link>
 
-        {/* TAB 4: MESSAGE (Notifications) */}
+        {/* TAB 4: HACKDROP (Code Sharing Widget) */}
+        <Link 
+          to="/hackdrop" 
+          className={`nav-tab ${activeTab === "hackdrop" ? "active" : ""}`}
+        >
+          <div className="nav-icon-wrap">
+            <svg className="nav-svg-icon" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M16 18l6-6-6-6M8 6l-6 6 6 6" />
+            </svg>
+            {unreadCodeCount > 0 && (
+              <span className="nav-unread-dot" aria-label={`${unreadCodeCount} unread code drops`} />
+            )}
+          </div>
+          <span className="nav-tab-label">HackDrop</span>
+        </Link>
+
+        {/* TAB 5: MESSAGE (Notifications) */}
         <Link 
           to="/notification" 
           className={`nav-tab ${activeTab === "message" ? "active" : ""}`}
@@ -76,11 +95,14 @@ function DashboardNavbar() {
             <svg className="nav-svg-icon" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
             </svg>
+            {unreadCount > 0 && (
+              <span className="nav-unread-dot" aria-label={`${unreadCount} unread notifications`} />
+            )}
           </div>
           <span className="nav-tab-label">Message</span>
         </Link>
 
-        {/* TAB 5: PROFILE (Member Profile) */}
+        {/* TAB 6: PROFILE (Member Profile) */}
         <Link 
           to="/members/current" 
           className={`nav-tab ${activeTab === "profile" ? "active" : ""}`}

@@ -1,10 +1,13 @@
 import { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import "../styles/Dashboard.css";
 import { getDashboardData } from "../services/dashboard";
+import { useHackDrop } from "../context/hackDropStore";
+import LinkedSnippetModal from "../components/HackDrop/LinkedSnippetModal";
 
 const Dashboard = function() {
-  const navigate = useNavigate();
+  const { getLinkedSnippetForTask } = useHackDrop();
+  const [activeSnippetModal, setActiveSnippetModal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [teamName, setTeamName] = useState("TechBinder");
   const [memberName, setMemberName] = useState("Alex Chen");
@@ -283,21 +286,34 @@ const Dashboard = function() {
                 <div className="dash-tasks-group">
                   <div className="dash-tasks-group-title">In Progress</div>
                   <div className="dash-task-list">
-                    {inProgressTasks.map(task => (
-                      <div className="dash-task-item" key={task.id}>
-                        <div 
-                          className="dash-task-checkbox" 
-                          onClick={() => toggleTaskStatus(task.id)}
-                        ></div>
-                        <div className="dash-task-content">
-                          <div className="dash-task-title">{task.title}</div>
-                          <div className="dash-task-meta-row">
-                            <span className={`dash-task-priority ${task.priority}`}>{task.priority}</span>
-                            <span className="dash-task-due">{task.due}</span>
+                    {inProgressTasks.map(task => {
+                      const linkedSnippet = getLinkedSnippetForTask(task);
+                      return (
+                        <div className="dash-task-item" key={task.id}>
+                          <div 
+                            className="dash-task-checkbox" 
+                            onClick={() => toggleTaskStatus(task.id)}
+                          ></div>
+                          <div className="dash-task-content">
+                            <div className="dash-task-title">{task.title}</div>
+                            <div className="dash-task-meta-row">
+                              <span className={`dash-task-priority ${task.priority}`}>{task.priority}</span>
+                              <span className="dash-task-due">{task.due}</span>
+                            </div>
+                            {linkedSnippet && (
+                              <button
+                                type="button"
+                                className="task-snippet-pill"
+                                onClick={() => setActiveSnippetModal(linkedSnippet)}
+                              >
+                                <span>&lt;/&gt;</span>
+                                <span>{linkedSnippet.filename} &middot; {linkedSnippet.languageLabel}</span>
+                              </button>
+                            )}
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -307,21 +323,34 @@ const Dashboard = function() {
                 <div className="dash-tasks-group">
                   <div className="dash-tasks-group-title">Todo / Pending</div>
                   <div className="dash-task-list">
-                    {pendingTasks.map(task => (
-                      <div className="dash-task-item" key={task.id}>
-                        <div 
-                          className="dash-task-checkbox" 
-                          onClick={() => toggleTaskStatus(task.id)}
-                        ></div>
-                        <div className="dash-task-content">
-                          <div className="dash-task-title">{task.title}</div>
-                          <div className="dash-task-meta-row">
-                            <span className={`dash-task-priority ${task.priority}`}>{task.priority}</span>
-                            <span className="dash-task-due">{task.due}</span>
+                    {pendingTasks.map(task => {
+                      const linkedSnippet = getLinkedSnippetForTask(task);
+                      return (
+                        <div className="dash-task-item" key={task.id}>
+                          <div 
+                            className="dash-task-checkbox" 
+                            onClick={() => toggleTaskStatus(task.id)}
+                          ></div>
+                          <div className="dash-task-content">
+                            <div className="dash-task-title">{task.title}</div>
+                            <div className="dash-task-meta-row">
+                              <span className={`dash-task-priority ${task.priority}`}>{task.priority}</span>
+                              <span className="dash-task-due">{task.due}</span>
+                            </div>
+                            {linkedSnippet && (
+                              <button
+                                type="button"
+                                className="task-snippet-pill"
+                                onClick={() => setActiveSnippetModal(linkedSnippet)}
+                              >
+                                <span>&lt;/&gt;</span>
+                                <span>{linkedSnippet.filename} &middot; {linkedSnippet.languageLabel}</span>
+                              </button>
+                            )}
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -339,6 +368,11 @@ const Dashboard = function() {
         </div>
 
       </div>
+
+      <LinkedSnippetModal
+        snippet={activeSnippetModal}
+        onClose={() => setActiveSnippetModal(null)}
+      />
 
     </div>
   );

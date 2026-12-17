@@ -7,7 +7,7 @@
   transform: translateX(-50%);
   z-index: 1000;
   width: 100%;
-  max-width: 480px;
+  max-width: 560px;
   padding: 0 16px;
 }
 
@@ -124,4 +124,21 @@
 
 .nav-tab:not(.active):hover .nav-tab-label {
   opacity: 1;
+}
+
+.nav-unread-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-teal);
+  border: 2px solid var(--navbar-bg);
+}
+
+@media (max-width: 480px) {
+  .nav-tab-label {
+    font-size: 0.64rem;
+  }
 }

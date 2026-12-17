@@ -1,68 +1,18 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useHackDrop } from "../context/hackDropStore";
 
 function Notification() {
+  const navigate = useNavigate();
   const [filter, setFilter] = useState("all");
-  const [notifications, setNotifications] = useState([
-    {
-      id: 1,
-      type: "deadline",
-      title: "Upcoming Submission Deadline",
-      message: "DevSprint 2025 submission deadline is in 2 days (Dec 18, 2025). Please ensure all codebase submissions are reviewed.",
-      time: "2 hours ago",
-      read: false,
-      priority: "high"
-    },
-    {
-      id: 2,
-      type: "task",
-      title: "New Task Assigned",
-      message: "You have been assigned the task: 'Design Member Profile Cards' under MLH Hackathon.",
-      time: "5 hours ago",
-      read: false,
-      priority: "medium"
-    },
-    {
-      id: 3,
-      type: "team",
-      title: "New Member Joined",
-      message: "Alex Chen added John Doe to the team roster as a UI/UX Designer.",
-      time: "Yesterday",
-      read: true,
-      priority: "low"
-    },
-    {
-      id: 4,
-      type: "success",
-      title: "Milestone Completed!",
-      message: "Congratulations! The team has resolved all pending Ideation tasks for ETHGlobal London 2026.",
-      time: "Yesterday",
-      read: true,
-      priority: "low"
-    },
-    {
-      id: 5,
-      type: "system",
-      title: "Prisma Database Migrated",
-      message: "The backend server has applied migration: 'add_password_to_member' and successfully verified database relations.",
-      time: "2 days ago",
-      read: true,
-      priority: "low"
-    }
-  ]);
-
-  const markAsRead = (id) => {
-    setNotifications(prev =>
-      prev.map(notif => (notif.id === id ? { ...notif, read: true } : notif))
-    );
-  };
-
-  const markAllAsRead = () => {
-    setNotifications(prev => prev.map(notif => ({ ...notif, read: true })));
-  };
-
-  const clearNotification = (id) => {
-    setNotifications(prev => prev.filter(notif => notif.id !== id));
-  };
+  const {
+    notifications,
+    unreadCount,
+    markNotificationRead,
+    markAllNotificationsRead,
+    clearNotification,
+    setHighlightedSnippetId
+  } = useHackDrop();
 
   const filteredNotifications = notifications.filter(notif => {
     if (filter === "all") return true;
@@ -70,8 +20,24 @@ function Notification() {
     return notif.type === filter;
   });
 
+  const handleViewSnippet = (notif) => {
+    markNotificationRead(notif.id);
+    if (notif.snippetId) {
+      setHighlightedSnippetId(notif.snippetId);
+    }
+    navigate("/hackdrop");
+  };
+
   const getIcon = (type) => {
     switch(type) {
+      case "code":
+        return (
+          <div style={{ background: "rgba(79, 209, 197, 0.12)", color: "var(--accent-teal)", width: "40px", height: "40px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <svg width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M16 18l6-6-6-6M8 6l-6 6 6 6" />
+            </svg>
+          </div>
+        );
       case "deadline":
         return (
           <div style={{ background: "rgba(236, 72, 153, 0.1)", color: "var(--accent-pink)", width: "40px", height: "40px", borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -115,8 +81,6 @@ function Notification() {
     }
   };
 
-  const unreadCount = notifications.filter(n => !n.read).length;
-
   return (
     <div className="dash-content" style={{ animation: "fadeIn 0.4s ease" }}>
       
@@ -127,13 +91,13 @@ function Notification() {
             Message <span style={{ color: "var(--accent-teal)" }}>Center</span>
           </h1>
           <p style={{ color: "var(--text-secondary)", marginTop: "4px" }}>
-            Review tasks updates, system migration status, and timeline warnings.
+            Review HackDrop code shares, task updates, and timeline warnings.
           </p>
         </div>
         
         {unreadCount > 0 && (
           <button 
-            onClick={markAllAsRead} 
+            onClick={markAllNotificationsRead} 
             className="dash-logout-btn"
             style={{ 
               fontWeight: "600", 
@@ -152,6 +116,7 @@ function Notification() {
         {[
           { id: "all", label: "All Alerts" },
           { id: "unread", label: `Unread (${unreadCount})` },
+          { id: "code", label: "Code Drops" },
           { id: "deadline", label: "Deadlines" },
           { id: "task", label: "Tasks" },
           { id: "team", label: "Team" },
@@ -229,10 +194,18 @@ function Notification() {
                 </p>
 
                 {/* Actions */}
-                <div style={{ display: "flex", gap: "16px", marginTop: "12px" }}>
+                <div style={{ display: "flex", gap: "16px", marginTop: "12px", alignItems: "center", flexWrap: "wrap" }}>
+                  {notif.type === "code" && (
+                    <button
+                      onClick={() => handleViewSnippet(notif)}
+                      style={{ background: "rgba(79, 209, 197, 0.12)", border: "1px solid rgba(79, 209, 197, 0.25)", borderRadius: "6px", padding: "4px 10px", color: "var(--accent-teal)", fontSize: "0.78rem", fontWeight: "700", cursor: "pointer" }}
+                    >
+                      View in HackDrop &rarr;
+                    </button>
+                  )}
                   {!notif.read && (
                     <button 
-                      onClick={() => markAsRead(notif.id)}
+                      onClick={() => markNotificationRead(notif.id)}
                       style={{ background: "none", border: "none", color: "var(--accent-teal)", fontSize: "0.78rem", fontWeight: "700", cursor: "pointer" }}
                     >
                       Mark as Read

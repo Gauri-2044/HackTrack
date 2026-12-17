@@ -1,12 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { getHackathonDetails, addHackathonSubmission, updateStageStatus } from "../services/hackathon";
 import { getTeamMembers } from "../services/team";
 import { addTask, updateTaskStatus } from "../services/task";
+import { useHackDrop } from "../context/hackDropStore";
+import LinkedSnippetModal from "../components/HackDrop/LinkedSnippetModal";
 
 function Hackathon() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { snippets, linkSnippetToTask, getLinkedSnippetForTask } = useHackDrop();
   const [loading, setLoading] = useState(true);
   const [hackathon, setHackathon] = useState(null);
   const [members, setMembers] = useState([]);
@@ -14,10 +17,12 @@ function Hackathon() {
   // Modal toggles & states
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [showSubmissionModal, setShowSubmissionModal] = useState(false);
+  const [activeSnippetModal, setActiveSnippetModal] = useState(null);
   
   const [newTask, setNewTask] = useState({
     taskTitle: "",
-    assignedToId: ""
+    assignedToId: "",
+    snippetId: ""
   });
 
   // Resources form state
@@ -28,7 +33,7 @@ function Hackathon() {
     video: ""
   });
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     const token = localStorage.getItem("token");
     if (token) {
@@ -51,11 +56,12 @@ function Hackathon() {
       if (teamMembers) setMembers(teamMembers);
     }
     setLoading(false);
-  };
+  }, [id]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadData();
-  }, [id]);
+  }, [loadData]);
 
   const handleTaskSubmit = async (e) => {
     e.preventDefault();
@@ -70,11 +76,19 @@ function Hackathon() {
 
     const added = await addTask(token, payload);
     if (added) {
+      if (newTask.snippetId) {
+        linkSnippetToTask(
+          { id: added.id, title: newTask.taskTitle },
+          newTask.snippetId
+        );
+      }
       setShowTaskModal(false);
-      setNewTask({ taskTitle: "", assignedToId: "" });
+      setNewTask({ taskTitle: "", assignedToId: "", snippetId: "" });
       loadData(); // Reload details
     }
   };
+
+  const selectedModalSnippet = snippets.find((s) => s.id === newTask.snippetId) || null;
 
   const handleSubmissionSubmit = async (e) => {
     e.preventDefault();
@@ -504,6 +518,21 @@ function Hackathon() {
                           <span>&bull;</span>
                           <span>{task.assignedTo ? task.assignedTo.userName : "Unassigned"}</span>
                         </div>
+
+                        {(() => {
+                          const linkedSnippet = getLinkedSnippetForTask(task);
+                          if (!linkedSnippet) return null;
+                          return (
+                            <button
+                              type="button"
+                              className="task-snippet-pill"
+                              onClick={() => setActiveSnippetModal(linkedSnippet)}
+                            >
+                              <span>&lt;/&gt;</span>
+                              <span>{linkedSnippet.filename} &middot; {linkedSnippet.languageLabel}</span>
+                            </button>
+                          );
+                        })()}
                       </div>
 
                     </div>
@@ -660,7 +689,9 @@ function Hackathon() {
             border: "1px solid var(--border-color)",
             borderRadius: "20px",
             width: "100%",
-            maxWidth: "400px",
+            maxWidth: "480px",
+            maxHeight: "90vh",
+            overflowY: "auto",
             padding: "32px",
             boxShadow: "0 20px 40px rgba(0,0,0,0.4)"
           }}>
@@ -723,6 +754,70 @@ function Hackathon() {
                 </select>
               </div>
 
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
+                  <label style={{ fontSize: "0.8rem", fontWeight: "700", color: "var(--text-secondary)", textTransform: "uppercase", margin: 0 }}>
+                    Attach HackDrop Snippet
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowTaskModal(false);
+                      navigate("/hackdrop");
+                    }}
+                    style={{ background: "none", border: "none", color: "var(--accent-teal)", fontSize: "0.75rem", fontWeight: "700", cursor: "pointer" }}
+                  >
+                    + New Snippet
+                  </button>
+                </div>
+                <select
+                  value={newTask.snippetId}
+                  onChange={(e) => setNewTask(prev => ({ ...prev, snippetId: e.target.value }))}
+                  style={{
+                    width: "100%",
+                    padding: "10px 14px",
+                    background: "var(--bg-primary)",
+                    border: "1px solid var(--border-color)",
+                    borderRadius: "8px",
+                    color: "var(--text-primary)",
+                    outline: "none"
+                  }}
+                >
+                  <option value="">-- No code snippet attached --</option>
+                  {snippets.map((snip) => (
+                    <option key={snip.id} value={snip.id}>
+                      {snip.title} ({snip.filename} · {snip.languageLabel})
+                    </option>
+                  ))}
+                </select>
+
+                {selectedModalSnippet && (
+                  <div style={{
+                    marginTop: "10px",
+                    padding: "10px 12px",
+                    borderRadius: "10px",
+                    background: "#1c1d24",
+                    border: "1px solid rgba(79, 209, 197, 0.25)"
+                  }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px", fontSize: "0.74rem", color: "var(--accent-teal)", fontWeight: 700 }}>
+                      <span>&lt;/&gt; {selectedModalSnippet.filename}</span>
+                      <span>{selectedModalSnippet.languageLabel}</span>
+                    </div>
+                    <pre style={{
+                      margin: 0,
+                      fontFamily: "var(--mono)",
+                      fontSize: "0.74rem",
+                      color: "#e5e7eb",
+                      maxHeight: "96px",
+                      overflow: "hidden",
+                      whiteSpace: "pre-wrap"
+                    }}>
+                      {selectedModalSnippet.code}
+                    </pre>
+                  </div>
+                )}
+              </div>
+
               <div style={{ display: "flex", gap: "12px", marginTop: "12px" }}>
                 <button 
                   type="button" 
@@ -760,6 +855,12 @@ function Hackathon() {
           </div>
         </div>
       )}
+
+      {/* LINKED CODE SNIPPET MODAL */}
+      <LinkedSnippetModal
+        snippet={activeSnippetModal}
+        onClose={() => setActiveSnippetModal(null)}
+      />
 
     </div>
   );
