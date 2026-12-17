@@ -31,11 +31,7 @@ The application combines a React frontend with an Express REST API and PostgreSQ
 
 ## Live Application
 
-| Service | URL |
-| --- | --- |
-| Frontend | [hacktrack-six.vercel.app](https://hacktrack-six.vercel.app) |
-| Backend | [hacktrack-backend.vercel.app](https://hacktrack-backend.vercel.app) |
-| API health | [/api/health](https://hacktrack-backend.vercel.app/api/health) |
+[hacktrack-six.vercel.app](https://hacktrack-six.vercel.app)
 
 Create a team account, sign in, and add your first hackathon to get started. The health endpoint checks that the API is running; it does not verify database connectivity.
 
