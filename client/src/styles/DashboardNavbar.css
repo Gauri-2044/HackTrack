@@ -146,7 +146,7 @@
 /* On AI Chat & Team Chat pages, anchor bottom navbar cleanly to the left on desktop so the floating composer sticks beside it on the right */
 @media (min-width: 1024px) {
   .dash-navbar-container.with-floating-chat {
-    left: max(24px, calc(50% - 600px));
+    left: max(24px, calc(50% - 576px));
     transform: none;
     max-width: 500px;
     padding: 0;

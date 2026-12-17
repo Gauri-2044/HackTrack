@@ -127,9 +127,9 @@ function TeamChat() {
   const totalUnread = teamChannels.reduce((acc, c) => acc + (c.unread || 0), 0);
 
   return (
-    <div className="dash-content ht-page">
+    <div className="dash-content ht-page chat-page-shell">
       <div className="chat-centered-wrap">
-        <div className="ht-page-header" style={{ marginBottom: "18px" }}>
+        <div className="ht-page-header" style={{ marginBottom: "14px" }}>
           <div>
             <div className="ht-badge-row" style={{ marginBottom: "8px" }}>
               <span className="ht-pill teal">Team Collaboration</span>

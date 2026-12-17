@@ -197,10 +197,10 @@ function AIChat() {
   };
 
   return (
-    <div className="dash-content ht-page">
+    <div className="dash-content ht-page chat-page-shell">
       {/* Centered Header */}
       <div className="chat-centered-wrap">
-        <div className="ht-page-header" style={{ marginBottom: "18px" }}>
+        <div className="ht-page-header" style={{ marginBottom: "14px" }}>
           <div>
             <div className="ht-badge-row" style={{ marginBottom: "8px" }}>
               <span className="ht-pill purple">AI Planning Assistant</span>
@@ -683,7 +683,7 @@ function AIChat() {
         <textarea
           className="chat-floating-textarea"
           rows={1}
-          placeholder={`Ask AI about ${effectiveContextTarget}... (Enter to send)`}
+          placeholder={`Ask AI about ${effectiveContextTarget}...`}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={handleKeyDown}
